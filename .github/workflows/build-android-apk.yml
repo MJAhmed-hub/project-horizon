@@ -1,0 +1,96 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: "4.3"
+      GODOT_TAG: "4.3-stable"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build tools and platform
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Download Godot ${{ env.GODOT_TAG }} and export templates
+        run: |
+          mkdir -p /tmp/godot ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.config/godot
+          curl -sSL -o /tmp/godot/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_linux.x86_64.zip"
+          unzip -q /tmp/godot/godot.zip -d /tmp/godot/
+          mv /tmp/godot/Godot_v${GODOT_TAG}_linux.x86_64 /tmp/godot/godot
+          chmod +x /tmp/godot/godot
+
+          curl -sSL -o /tmp/godot/templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz"
+          unzip -q /tmp/godot/templates.tpz -d /tmp/godot/templates_tmp
+          mv /tmp/godot/templates_tmp/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+
+      - name: Generate debug keystore and configure Godot Android SDK
+        run: |
+          keytool -genkey -v -keystore /tmp/debug.keystore \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+          cat <<EOF > ~/.config/godot/editor_settings-4.3.tres
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_SDK_ROOT}"
+          export/android/debug_keystore = "/tmp/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Validate project and import resources
+        run: |
+          python3 tools/validate_project.py
+          /tmp/godot/godot --headless --import --path . || true
+          /tmp/godot/godot --headless --quit --path .
+
+      - name: Export Android APK
+        run: |
+          mkdir -p build
+          /tmp/godot/godot --headless --export-debug "Android" build/project-horizon.apk
+          ls -lh build/project-horizon.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-horizon-android-apk
+          path: build/project-horizon.apk
+
+      - name: Publish APK to GitHub Releases
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'Project Horizon — Latest Android APK' }}
+          body: |
+            Automated Android APK build for **Project Horizon: Beyond the Unknown** (phones & tablets, landscape).
+            Download `project-horizon.apk` below to install on Android 7.0+ (API 24+).
+          files: build/project-horizon.apk
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/') }}
