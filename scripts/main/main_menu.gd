@@ -3,6 +3,7 @@ extends Node3D
 
 var _showcase: Node3D
 var _core_orb: MeshInstance3D
+var _keyart_rect: TextureRect
 var _main_panel: VBoxContainer
 var _chapters_panel: VBoxContainer
 var _amulets_panel: VBoxContainer
@@ -24,6 +25,9 @@ func _process(delta: float) -> void:
 		_showcase.rotation.y += delta * 0.25
 	if _core_orb:
 		_core_orb.position.y = 1.8 + sin(_t * 2.0) * 0.28
+	if _keyart_rect:
+		var s := 1.03 + sin(_t * 0.25) * 0.025
+		_keyart_rect.scale = Vector2(s, s)
 
 
 func _build_3d_backdrop() -> void:
@@ -103,8 +107,23 @@ func _build_menu_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 
+	# Full-bleed Nano Banana Key Art behind translucent left menu card
+	_keyart_rect = TextureRect.new()
+	_keyart_rect.texture = MeshFactory.get_art_tex("menu_keyart")
+	_keyart_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_keyart_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_keyart_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_keyart_rect.pivot_offset = Vector2(640, 360)
+	layer.add_child(_keyart_rect)
+
+	var scrim := ColorRect.new()
+	scrim.color = Color(0.02, 0.04, 0.08, 0.42)
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(scrim)
+
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.theme = SettingsUI.create_gold_theme()
 	margin.add_theme_constant_override("margin_left", 34)
 	margin.add_theme_constant_override("margin_right", 34)
 	margin.add_theme_constant_override("margin_top", 26)
@@ -113,12 +132,12 @@ func _build_menu_ui() -> void:
 
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	card.custom_minimum_size = Vector2(560, 0)
+	card.custom_minimum_size = Vector2(540, 0)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.04, 0.07, 0.13, 0.86)
-	sb.border_color = Color(0.28, 0.78, 0.96, 0.55)
+	sb.bg_color = Color(0.03, 0.05, 0.09, 0.84)
+	sb.border_color = Color(0.86, 0.68, 0.30, 0.72)
 	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
+	sb.set_corner_radius_all(10)
 	sb.set_content_margin_all(22)
 	card.add_theme_stylebox_override("panel", sb)
 	margin.add_child(card)

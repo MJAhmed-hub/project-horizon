@@ -1,6 +1,6 @@
 class_name LevelBuilder
 extends RefCounted
-## Multi-plane 2.5D stage builder: beveled terrain + trim caps, carved arches, foliage, god-rays, waterfalls, foreground silhouettes & ambient particles.
+## Multi-plane 2.5D stage builder: ACES Filmic atmosphere, Nano Banana panoramic backdrops, sculpted GLB arches & cliff slabs, foliage & particles.
 
 var root: Node3D
 var stage_idx: int = 0
@@ -18,20 +18,20 @@ func _init(p_root: Node3D, p_stage_idx: int, p_chapter: int) -> void:
 	GameState.reset_stage_map(-12.0, 290.0)
 	match chapter:
 		1:
-			terrain_mat = MeshFactory.get_textured_mat("moss_ground", Color.WHITE, Vector3(0.32, 0.32, 0.32), 0.82, 0.08)
-			accent_mat = MeshFactory.get_textured_mat("jungle_stone", Color.WHITE, Vector3(0.38, 0.38, 0.38), 0.75, 0.12)
-			trim_mat = MeshFactory.get_solid_mat(Color(0.18, 0.42, 0.16), 0.05, 0.88)
+			terrain_mat = MeshFactory.get_textured_mat("moss_ground", Color.WHITE, Vector3(0.28, 0.28, 0.28), 0.82, 0.08)
+			accent_mat = MeshFactory.get_textured_mat("jungle_stone", Color.WHITE, Vector3(0.32, 0.32, 0.32), 0.75, 0.12)
+			trim_mat = MeshFactory.get_solid_mat(Color(0.16, 0.38, 0.14), 0.05, 0.88)
 		2:
-			terrain_mat = MeshFactory.get_textured_mat("abyss_rock", Color.WHITE, Vector3(0.34, 0.34, 0.34), 0.72, 0.15)
-			accent_mat = MeshFactory.get_textured_mat("ocean_coral", Color.WHITE, Vector3(0.38, 0.38, 0.38), 0.65, 0.12)
-			trim_mat = MeshFactory.get_solid_mat(Color(0.12, 0.52, 0.68), 0.15, 0.65)
+			terrain_mat = MeshFactory.get_textured_mat("abyss_rock", Color.WHITE, Vector3(0.30, 0.30, 0.30), 0.72, 0.15)
+			accent_mat = MeshFactory.get_textured_mat("ocean_coral", Color.WHITE, Vector3(0.32, 0.32, 0.32), 0.65, 0.12)
+			trim_mat = MeshFactory.get_solid_mat(Color(0.10, 0.48, 0.66), 0.15, 0.65)
 		3:
-			terrain_mat = MeshFactory.get_textured_mat("sky_metal", Color.WHITE, Vector3(0.38, 0.38, 0.38), 0.42, 0.62)
-			accent_mat = MeshFactory.get_textured_mat("temple_gold", Color.WHITE, Vector3(0.38, 0.38, 0.38), 0.38, 0.68)
+			terrain_mat = MeshFactory.get_textured_mat("sky_metal", Color.WHITE, Vector3(0.34, 0.34, 0.34), 0.42, 0.62)
+			accent_mat = MeshFactory.get_textured_mat("temple_gold", Color.WHITE, Vector3(0.34, 0.34, 0.34), 0.38, 0.68)
 			trim_mat = MeshFactory.get_solid_mat(Color(0.75, 0.82, 0.90), 0.72, 0.28)
 		_:
-			terrain_mat = MeshFactory.get_textured_mat("obsidian_tech", Color.WHITE, Vector3(0.36, 0.36, 0.36), 0.35, 0.65)
-			accent_mat = MeshFactory.get_textured_mat("temple_gold", Color(0.85, 0.78, 1.0), Vector3(0.38, 0.38, 0.38), 0.30, 0.72)
+			terrain_mat = MeshFactory.get_textured_mat("obsidian_tech", Color.WHITE, Vector3(0.32, 0.32, 0.32), 0.35, 0.65)
+			accent_mat = MeshFactory.get_textured_mat("temple_gold", Color(0.85, 0.78, 1.0), Vector3(0.34, 0.34, 0.34), 0.30, 0.72)
 			trim_mat = MeshFactory.get_solid_mat(Color(0.35, 0.18, 0.55), 0.45, 0.35, Color(0.45, 0.2, 0.8), 0.8)
 
 
@@ -40,19 +40,22 @@ func setup_atmosphere(bg_top: Color, bg_bot: Color, fog_color: Color, fog_densit
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = bg_bot
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.10
+	env.tonemap_white = 6.0
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = bg_top.lerp(Color.WHITE, 0.22)
-	env.ambient_light_energy = 0.85
+	env.ambient_light_energy = 0.72
 	env.fog_enabled = true
 	env.fog_light_color = fog_color
-	env.fog_density = fog_density
+	env.fog_density = fog_density * 0.55
 	env.glow_enabled = bool(GameState.settings.get("glow_enabled", true))
-	env.glow_intensity = 0.72
-	env.glow_bloom = 0.28
+	env.glow_intensity = 0.85
+	env.glow_bloom = 0.32
+	env.glow_hdr_threshold = 0.92
 	world_env.environment = env
 	root.add_child(world_env)
 
-	# Primary directional sunlight / skylight
 	var sun := DirectionalLight3D.new()
 	sun.light_color = sun_color
 	sun.light_energy = sun_energy
@@ -61,10 +64,9 @@ func setup_atmosphere(bg_top: Color, bg_bot: Color, fog_color: Color, fog_densit
 	sun.shadow_enabled = shad > 0
 	root.add_child(sun)
 
-	# Cool fill/rim directional light from opposite side for Grimvalor/Ori silhouette pop
 	var rim_light := DirectionalLight3D.new()
 	rim_light.light_color = bg_top.lerp(Color(0.55, 0.88, 1.0), 0.5)
-	rim_light.light_energy = 0.55
+	rim_light.light_energy = 0.65
 	rim_light.rotation_degrees = Vector3(25, 145, 0)
 	root.add_child(rim_light)
 
@@ -74,82 +76,74 @@ func add_parallax_backdrop(length_x: float) -> void:
 	bg_group.name = "ParallaxBackdrop"
 	root.add_child(bg_group)
 
-	var ray_col := Color(1.0, 0.92, 0.62, 0.22)
+	var art_name := "backdrop_ch1_jungle"
+	var ray_col := Color(1.0, 0.92, 0.62, 0.20)
 	var crystal_tint := Color(0.35, 1.0, 0.78)
 	if chapter == 2:
-		ray_col = Color(0.35, 0.88, 1.0, 0.24)
+		art_name = "backdrop_ch2_ocean"
+		ray_col = Color(0.35, 0.88, 1.0, 0.22)
 		crystal_tint = Color(0.35, 0.88, 1.0)
 	elif chapter == 3:
-		ray_col = Color(1.0, 0.96, 0.84, 0.16)
+		art_name = "backdrop_ch3_sky"
+		ray_col = Color(1.0, 0.96, 0.84, 0.14)
 		crystal_tint = Color(0.85, 0.95, 1.0)
 	elif chapter == 4:
-		ray_col = Color(0.85, 0.35, 1.0, 0.20)
+		art_name = "backdrop_ch4_obsidian"
+		ray_col = Color(0.85, 0.35, 1.0, 0.18)
 		crystal_tint = Color(0.95, 0.35, 0.90)
 
-	# Distant Atmospheric Horizon Silhouettes (Z = -24 to -14)
-	var far_count := int(length_x / 18.0) + 4
-	for j in range(far_count):
-		var fx := -16.0 + float(j) * 18.0
-		var fh := 16.0 + fmod(float(j * 41), 14.0)
-		var fz := -18.0 - fmod(float(j * 17), 9.0)
-		bg_group.add_child(MeshFactory.make_box(Vector3(9.5, fh, 5.0), accent_mat, Vector3(fx, fh * 0.25 - 6.0, fz)))
-		if chapter == 2 and j % 2 == 0:
-			# Sunken domed ocean temple silhouettes (Image 2)
-			bg_group.add_child(MeshFactory.make_sphere(3.6, accent_mat, Vector3(fx, fh * 0.5 - 3.0, fz)))
-			bg_group.add_child(MeshFactory.make_cylinder(0.45, 0.65, 5.5, accent_mat, Vector3(fx, fh * 0.5 + 1.5, fz)))
+	# Seamless tiled panoramic painted backdrops (mirrored alternate panels so edges match smoothly!)
+	var panel_w := 56.0
+	var panel_h := 31.5
+	var p_count := int(ceilf((length_x + 80.0) / panel_w)) + 2
+	for k in range(p_count):
+		var px := -30.0 + float(k) * panel_w
+		bg_group.add_child(MeshFactory.make_backdrop_quad(art_name, Vector2(panel_w + 0.2, panel_h), Vector3(px, 4.0, -24.0), (k % 2 == 1), Color(0.94, 0.96, 1.0)))
 
-	# Midground Ruin Arches, Foliage, Waterfalls, God-Rays, Crystals & Foreground Framing
-	var count := int(length_x / 11.0) + 4
+	# Midground sculpted stone arches, foliage, waterfalls, god-rays & foreground silhouettes
+	var count := int(length_x / 12.0) + 4
 	for i in range(count):
-		var x := -10.0 + float(i) * 11.0
-		var z := -4.8 - fmod(float(i * 13), 4.5)
+		var x := -10.0 + float(i) * 12.0
+		var z := -5.4 - fmod(float(i * 13), 4.0)
 
-		# Carved stone archways & pillars
 		if i % 2 == 0:
-			bg_group.add_child(MeshFactory.make_stone_arch(Vector3(x, -2.5, z), 5.6, 8.2, accent_mat))
-		else:
-			var h := 11.0 + fmod(float(i * 29), 8.0)
-			bg_group.add_child(MeshFactory.make_cylinder(0.85, 1.15, h, accent_mat, Vector3(x, h * 0.2 - 3.0, z)))
+			bg_group.add_child(MeshFactory.make_stone_arch(Vector3(x, -3.5, z), 5.6, 8.2, accent_mat))
 
-		# Volumetric God-Ray light shafts slicing diagonally
 		if i % 2 == 0:
-			bg_group.add_child(MeshFactory.make_godray_quad(Vector2(7.5, 22.0), Vector3(x + 2.0, 6.5, -2.8), -22.0, ray_col))
+			bg_group.add_child(MeshFactory.make_godray_quad(Vector2(7.5, 22.0), Vector3(x + 2.0, 6.5, -3.0), -22.0, ray_col))
 
-		# Chapter-specific rich organic props
 		if chapter == 1:
-			bg_group.add_child(MeshFactory.make_foliage_quad("foliage_monstera", Vector2(5.2, 5.2), Vector3(x + 1.5, 5.8, -2.2), Vector3(0, 0, -16 + (i % 3) * 14), Color(0.75, 0.92, 0.52), 0.22))
+			bg_group.add_child(MeshFactory.make_foliage_quad("foliage_monstera", Vector2(5.4, 5.4), Vector3(x + 1.5, 5.8, -2.2), Vector3(0, 0, -14 + (i % 3) * 12), Color(0.85, 0.96, 0.72), 0.22))
 			bg_group.add_child(MeshFactory.make_foliage_quad("foliage_vines", Vector2(3.6, 7.2), Vector3(x - 1.2, 7.4, -1.8), Vector3.ZERO, Color(0.65, 0.88, 0.45), 0.24))
 			if i % 3 == 1:
 				bg_group.add_child(MeshFactory.make_foliage_quad("prop_crystals", Vector2(2.4, 2.4), Vector3(x + 3.0, 0.8, -1.8), Vector3.ZERO, crystal_tint, 0.0, 1.8))
 			if i % 4 == 2:
-				bg_group.add_child(MeshFactory.make_waterfall_quad(Vector2(2.6, 13.5), Vector3(x + 4.5, 4.0, -5.5)))
+				bg_group.add_child(MeshFactory.make_waterfall_quad(Vector2(2.6, 13.5), Vector3(x + 4.5, 4.0, -6.5)))
 		elif chapter == 2:
 			bg_group.add_child(MeshFactory.make_foliage_quad("prop_coral_fan", Vector2(3.4, 3.4), Vector3(x + 1.2, -5.8, -1.8), Vector3.ZERO, Color(1.0, 0.65, 0.85), 0.24, 0.7))
 			if i % 2 == 1:
 				bg_group.add_child(MeshFactory.make_foliage_quad("prop_crystals", Vector2(2.8, 2.8), Vector3(x - 2.0, -5.4, -2.2), Vector3.ZERO, crystal_tint, 0.0, 2.0))
 		elif chapter == 3:
 			if i % 3 == 0:
-				bg_group.add_child(MeshFactory.make_waterfall_quad(Vector2(3.2, 16.0), Vector3(x + 2.5, 2.0, -6.5)))
-			bg_group.add_child(MeshFactory.make_foliage_quad("foliage_vines", Vector2(3.8, 7.5), Vector3(x, 8.2, -2.4), Vector3.ZERO, Color(0.68, 0.90, 0.48), 0.26))
+				bg_group.add_child(MeshFactory.make_waterfall_quad(Vector2(3.2, 16.0), Vector3(x + 2.5, 2.0, -7.5)))
+			bg_group.add_child(MeshFactory.make_foliage_quad("foliage_monstera", Vector2(4.6, 4.6), Vector3(x, 7.6, -2.4), Vector3.ZERO, Color(0.82, 0.96, 0.72), 0.24))
 		else:
 			bg_group.add_child(MeshFactory.make_foliage_quad("prop_crystals", Vector2(3.2, 3.2), Vector3(x + 1.5, 1.0, -2.0), Vector3.ZERO, crystal_tint, 0.0, 2.4))
 
-		# Dark Foreground Silhouette Framing (Z = +4.4, like Image 1 & Image 4!)
+		# Dark Foreground Silhouette Framing (Z = +4.4)
 		if i % 3 == 0:
 			var fg_tex := "foliage_monstera" if chapter in [1, 3] else ("prop_coral_fan" if chapter == 2 else "prop_crystals")
 			var fg_y := 5.2 if chapter in [1, 3] else -3.8
-			bg_group.add_child(MeshFactory.make_foliage_quad(fg_tex, Vector2(4.6, 4.6), Vector3(x + 3.2, fg_y, 4.3), Vector3(0, 0, 12), Color(0.05, 0.08, 0.09), 0.20))
+			bg_group.add_child(MeshFactory.make_foliage_quad(fg_tex, Vector2(4.8, 4.8), Vector3(x + 3.2, fg_y, 4.3), Vector3(0, 0, 10), Color(0.04, 0.07, 0.08), 0.20))
 
-		# Subtle warm/bio local point lights along the path
 		if i % 3 == 0:
 			var pl := OmniLight3D.new()
 			pl.light_color = crystal_tint if chapter != 1 else Color(0.45, 1.0, 0.72)
 			pl.light_energy = 1.6
-			pl.omni_range = 10.5
-			pl.position = Vector3(x + 2.5, 2.5, 0.8)
+			pl.omni_range = 11.0
+			pl.position = Vector3(x + 2.5, 2.5, 1.0)
 			bg_group.add_child(pl)
 
-	# Ambient floating motes / bubbles / embers particles
 	_add_ambient_particles(bg_group, length_x, crystal_tint)
 
 
@@ -157,7 +151,7 @@ func _add_ambient_particles(parent: Node3D, length_x: float, tint: Color) -> voi
 	if int(GameState.settings.get("particles_quality", 1)) == 0:
 		return
 	var p := GPUParticles3D.new()
-	p.amount = 64
+	p.amount = 72
 	p.lifetime = 4.5
 	p.preprocess = 2.0
 	p.position = Vector3(length_x * 0.45, 3.0, 0.5)
@@ -200,10 +194,16 @@ func add_block(center: Vector3, size: Vector3, use_accent: bool = false) -> Stat
 	col.shape = box
 	sb.add_child(col)
 	sb.add_child(MeshFactory.make_box(size, accent_mat if use_accent else terrain_mat))
-	# Overhanging carved stone/moss ledge cap for 2.5D depth
-	if size.x >= 2.0 and size.y >= 0.4:
+
+	# Organic sculpted cliff underside & beveled ledge cap
+	if size.x >= 2.4 and size.y >= 0.5:
 		var cap_h := minf(0.28, size.y * 0.35)
 		sb.add_child(MeshFactory.make_box(Vector3(size.x + 0.18, cap_h, size.z + 0.22), trim_mat, Vector3(0, size.y * 0.5 - cap_h * 0.35, 0)))
+		if size.x <= 12.0 and size.y <= 3.0:
+			var slab := MeshFactory.load_model("cliff_slab")
+			slab.scale = Vector3(size.x * 0.92, size.y * 0.95, size.z * 0.92)
+			slab.position = Vector3(0, -0.15, 0)
+			sb.add_child(slab)
 	root.add_child(sb)
 	return sb
 

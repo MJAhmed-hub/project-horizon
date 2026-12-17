@@ -43,6 +43,8 @@ var _has_shadow_anchor: bool = false
 
 var _rig_container: Node3D
 var _active_rig: Node3D
+var _anim_player: AnimationPlayer = null
+var _hero_light: OmniLight3D
 var _parry_shield_mesh: MeshInstance3D
 var _col_shape: CollisionShape3D
 var _melee_area: Area3D
@@ -99,6 +101,13 @@ func _ready() -> void:
 	_headlamp.rotation_degrees = Vector3(0, -90, 0)
 	_headlamp.visible = false
 	add_child(_headlamp)
+
+	_hero_light = OmniLight3D.new()
+	_hero_light.light_color = Color(0.55, 0.88, 1.0)
+	_hero_light.light_energy = 1.4
+	_hero_light.omni_range = 6.5
+	_hero_light.position = Vector3(0.3, 0.8, 1.8)
+	add_child(_hero_light)
 
 	_camera = Camera3D.new()
 	_camera.fov = 46.0
@@ -163,7 +172,30 @@ func set_mode(new_mode: String) -> void:
 			_cam_target = Vector3(2.4, 1.8, 13.8)
 
 	_rig_container.add_child(_active_rig)
+	_anim_player = _find_anim_player(_active_rig)
+	if _anim_player:
+		for loop_name in ["idle", "run", "swim", "fall"]:
+			if _anim_player.has_animation(loop_name):
+				_anim_player.get_animation(loop_name).loop_mode = Animation.LOOP_LINEAR
+		_play_anim("idle")
 	_sync_telemetry()
+
+
+func _find_anim_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node as AnimationPlayer
+	for c in node.get_children():
+		var found := _find_anim_player(c)
+		if found:
+			return found
+	return null
+
+
+func _play_anim(anim_name: String) -> void:
+	if _anim_player == null or not _anim_player.has_animation(anim_name):
+		return
+	if _anim_player.current_animation != anim_name:
+		_anim_player.play(anim_name, 0.10)
 
 
 func enter_water() -> void:
@@ -744,6 +776,23 @@ func _update_visuals(delta: float, mv: Vector2) -> void:
 			prop.rotation.x += delta * 18.0
 		_active_rig.rotation_degrees.z = lerpf(_active_rig.rotation_degrees.z, clampf(velocity.y * 2.0, -22.0, 22.0), delta * 8.0)
 	else:
+		if _anim_player:
+			if mode == "diving":
+				_play_anim("swim")
+			elif _parry_window > 0.0:
+				_play_anim("parry")
+			elif _attack_timer > 0.0:
+				_play_anim("attack%d" % clampi(_combo_step, 1, 3))
+			elif _dash_timer > 0.0:
+				_play_anim("dash")
+			elif not is_on_floor():
+				_play_anim("jump" if velocity.y > 0.0 else "fall")
+			elif absf(velocity.x) > 0.8:
+				_play_anim("run")
+			else:
+				_play_anim("idle")
+			return
+
 		var body_pivot := _active_rig.get_node_or_null("BodyPivot")
 		var hip_l := _active_rig.get_node_or_null("BodyPivot/HipL")
 		var hip_r := _active_rig.get_node_or_null("BodyPivot/HipR")

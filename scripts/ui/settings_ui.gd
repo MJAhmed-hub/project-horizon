@@ -1,6 +1,38 @@
 class_name SettingsUI
 extends RefCounted
-## Shared dynamic UI builder for Upgrades Workshop, Horizon Amulets Loadout, and Graphics/Touch/Audio Settings.
+## Shared dynamic UI builder + Dark-Obsidian & Brushed-Gold Grimvalor/Lost Crown UI Theme.
+
+
+static func create_gold_theme() -> Theme:
+	var th := Theme.new()
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.06, 0.09, 0.15, 0.88)
+	normal.border_color = Color(0.82, 0.64, 0.28, 0.68)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(6)
+	normal.set_content_margin_all(10)
+
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.11, 0.17, 0.26, 0.94)
+	hover.border_color = Color(0.35, 0.92, 1.0, 0.92)
+	hover.set_border_width_all(2)
+
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.18, 0.24, 0.34, 0.98)
+	pressed.border_color = Color(1.0, 0.85, 0.35, 1.0)
+
+	var disabled := normal.duplicate() as StyleBoxFlat
+	disabled.bg_color = Color(0.05, 0.06, 0.09, 0.55)
+	disabled.border_color = Color(0.3, 0.32, 0.38, 0.35)
+
+	th.set_stylebox("normal", "Button", normal)
+	th.set_stylebox("hover", "Button", hover)
+	th.set_stylebox("focus", "Button", hover)
+	th.set_stylebox("pressed", "Button", pressed)
+	th.set_stylebox("disabled", "Button", disabled)
+	th.set_color("font_color", "Button", Color(0.95, 0.93, 0.88))
+	th.set_color("font_hover_color", "Button", Color(1.0, 0.92, 0.65))
+	return th
 
 
 static func populate_upgrades(container: VBoxContainer, on_back: Callable) -> void:

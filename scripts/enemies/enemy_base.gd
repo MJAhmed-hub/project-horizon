@@ -45,20 +45,9 @@ func setup(p_type: String, p_patrol: float = 5.5) -> void:
 			contact_damage = 18.0
 			core_reward = 12
 			box.size = Vector3(0.95, 1.65, 0.9)
-			var armor_mat := MeshFactory.get_solid_mat(Color(0.38, 0.22, 0.14), 0.55, 0.42)
-			var gold_mat := MeshFactory.get_solid_mat(Color(0.84, 0.62, 0.20), 0.8, 0.28)
-			var crimson := MeshFactory.get_solid_mat(Color(0.75, 0.15, 0.14), 0.15, 0.65)
-			var eye_mat := MeshFactory.get_solid_mat(Color(1.0, 0.35, 0.1), 0.1, 0.2, Color(1.0, 0.35, 0.1), 2.8)
-			_visual.add_child(MeshFactory.make_capsule(0.28, 0.82, armor_mat, Vector3(0, 0.1, 0)))
-			_visual.add_child(MeshFactory.make_box(Vector3(0.30, 0.42, 0.42), crimson, Vector3(0, -0.25, 0)))
-			_visual.add_child(MeshFactory.make_sphere(0.22, gold_mat, Vector3(0, 0.72, 0)))
-			_visual.add_child(MeshFactory.make_cylinder(0.03, 0.08, 0.32, gold_mat, Vector3(0, 0.92, 0.18), Vector3(18, 0, 0)))
-			_visual.add_child(MeshFactory.make_cylinder(0.03, 0.08, 0.32, gold_mat, Vector3(0, 0.92, -0.18), Vector3(-18, 0, 0)))
-			_visual.add_child(MeshFactory.make_box(Vector3(0.18, 0.07, 0.26), eye_mat, Vector3(-0.18, 0.74, 0)))
-			_visual.add_child(MeshFactory.make_capsule(0.11, 0.48, armor_mat, Vector3(-0.08, -0.52, 0.14)))
-			_visual.add_child(MeshFactory.make_capsule(0.11, 0.48, armor_mat, Vector3(0.08, -0.52, -0.14)))
-			_visual.add_child(MeshFactory.make_cylinder(0.04, 0.04, 1.55, gold_mat, Vector3(-0.35, 0.18, 0.28), Vector3(0, 0, 52)))
-			_visual.add_child(MeshFactory.make_sphere(0.12, eye_mat, Vector3(-0.92, 0.62, 0.28)))
+			var tg := MeshFactory.load_model("temple_guard")
+			tg.scale = Vector3(1.08, 1.08, 1.08)
+			_visual.add_child(tg)
 		"jungle_drone":
 			hp = 42.0
 			speed = 4.6

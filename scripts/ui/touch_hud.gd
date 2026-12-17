@@ -123,6 +123,7 @@ func bind_player(p: PlayerController) -> void:
 func _build_ui() -> void:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.theme = SettingsUI.create_gold_theme()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
@@ -725,9 +726,9 @@ func _make_card(bg_col: Color) -> PanelContainer:
 	var pc := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg_col
-	sb.border_color = Color(0.28, 0.72, 0.92, 0.55)
+	sb.border_color = Color(0.84, 0.66, 0.28, 0.65)
 	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
+	sb.set_corner_radius_all(8)
 	sb.set_content_margin_all(10)
 	pc.add_theme_stylebox_override("panel", sb)
 	return pc
