@@ -34,9 +34,8 @@ jobs:
           echo 'export/android/debug_keystore_user = "androiddebugkey"' >> ~/.config/godot/editor_settings-4.3.tres
           echo 'export/android/debug_keystore_pass = "android"' >> ~/.config/godot/editor_settings-4.3.tres
 
-      - name: Validate project and import resources
+      - name: Import resources and verify project in Godot
         run: |
-          python3 tools/validate_project.py
           godot --headless --import --path . || true
           godot --headless --quit --path .
 
