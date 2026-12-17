@@ -5,6 +5,7 @@ var _showcase: Node3D
 var _core_orb: MeshInstance3D
 var _main_panel: VBoxContainer
 var _chapters_panel: VBoxContainer
+var _amulets_panel: VBoxContainer
 var _upgrades_panel: VBoxContainer
 var _settings_panel: VBoxContainer
 var _t: float = 0.0
@@ -155,6 +156,9 @@ func _build_menu_ui() -> void:
 	_add_btn(_main_panel, "Chapters & Stages  (16 Missions • 4 Chapters)", func():
 		_show_sub("chapters")
 	)
+	_add_btn(_main_panel, "Horizon Amulets Loadout  (%d/%d Slots)" % [GameState.get_used_amulet_slots(), GameState.get_max_amulet_slots()], func():
+		_show_sub("amulets")
+	)
 	_add_btn(_main_panel, "Field Upgrades Workshop", func():
 		_show_sub("upgrades")
 	)
@@ -163,7 +167,7 @@ func _build_menu_ui() -> void:
 	)
 
 	var controls_hint := Label.new()
-	controls_hint.text = "Android Touch Controls + Gamepad + Keyboard (WASD/Arrows, Space, J/X, K/C, Shift)"
+	controls_hint.text = "Lost Crown Controls: Touch Arc / Gamepad / Keyboard (WASD, Space Jump, J/X Blade, Q Parry, Shift Dodge, K/C Chakram, H Elixir, V Surge, T Shadow)"
 	controls_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	controls_hint.add_theme_font_size_override("font_size", 12)
 	controls_hint.add_theme_color_override("font_color", Color(0.65, 0.72, 0.82))
@@ -173,6 +177,11 @@ func _build_menu_ui() -> void:
 	_chapters_panel.visible = false
 	_chapters_panel.add_theme_constant_override("separation", 8)
 	root_v.add_child(_chapters_panel)
+
+	_amulets_panel = VBoxContainer.new()
+	_amulets_panel.visible = false
+	_amulets_panel.add_theme_constant_override("separation", 8)
+	root_v.add_child(_amulets_panel)
 
 	_upgrades_panel = VBoxContainer.new()
 	_upgrades_panel.visible = false
@@ -188,11 +197,14 @@ func _build_menu_ui() -> void:
 func _show_sub(sub: String) -> void:
 	_main_panel.visible = (sub == "main")
 	_chapters_panel.visible = (sub == "chapters")
+	_amulets_panel.visible = (sub == "amulets")
 	_upgrades_panel.visible = (sub == "upgrades")
 	_settings_panel.visible = (sub == "settings")
 
 	if sub == "chapters":
 		_populate_chapters()
+	elif sub == "amulets":
+		SettingsUI.populate_amulets(_amulets_panel, func(): _show_sub("main"))
 	elif sub == "upgrades":
 		SettingsUI.populate_upgrades(_upgrades_panel, func(): _show_sub("main"))
 	elif sub == "settings":

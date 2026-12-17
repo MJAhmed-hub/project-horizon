@@ -1,6 +1,6 @@
 class_name SettingsUI
 extends RefCounted
-## Shared dynamic UI builder for Upgrades Workshop and Graphics/Controls/Audio Settings.
+## Shared dynamic UI builder for Upgrades Workshop, Horizon Amulets Loadout, and Graphics/Touch/Audio Settings.
 
 
 static func populate_upgrades(container: VBoxContainer, on_back: Callable) -> void:
@@ -16,10 +16,12 @@ static func populate_upgrades(container: VBoxContainer, on_back: Callable) -> vo
 
 	var defs := [
 		["max_hp_level", "Exo-Suit Armor (+25 Max HP)"],
-		["weapon_level", "Pulse & Blade Core (+22% Damage)"],
+		["weapon_level", "Blade & Chakram Core (+22% Damage)"],
+		["elixir_level", "Elixir Flask (+1 Max Healing Charge)"],
+		["amulet_slots_level", "Amulet Talisman (+1 Charm Slot)"],
 		["oxygen_level", "Deep-Sea Rebreather (+30 Max O2)"],
 		["vehicle_armor_level", "Vehicle Hull Plating (+30 Vehicle HP)"],
-		["dash_level", "Thruster Capacitor (-0.10s Dash/Boost CD)"],
+		["dash_level", "Thruster Capacitor (-0.09s Dodge/Boost CD)"],
 	]
 	for d in defs:
 		var key: String = d[0]
@@ -48,6 +50,65 @@ static func populate_upgrades(container: VBoxContainer, on_back: Callable) -> vo
 					AudioManager.play_sfx("checkpoint")
 					populate_upgrades(container, on_back)
 			)
+		row.add_child(btn)
+
+	var back := Button.new()
+	back.text = "< Back"
+	back.custom_minimum_size = Vector2(0, 40)
+	back.pressed.connect(func():
+		AudioManager.play_sfx("ui_click")
+		on_back.call()
+	)
+	container.add_child(back)
+
+
+static func populate_amulets(container: VBoxContainer, on_back: Callable) -> void:
+	for c in container.get_children():
+		c.queue_free()
+
+	var used := GameState.get_used_amulet_slots()
+	var total := GameState.get_max_amulet_slots()
+	var header := Label.new()
+	header.text = "HORIZON AMULETS  —  Slots Used: %d / %d  (Find Relics & defeat Bosses to unlock more)" % [used, total]
+	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	header.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	header.add_theme_color_override("font_color", Color(0.45, 0.92, 1.0))
+	header.add_theme_font_size_override("font_size", 15)
+	container.add_child(header)
+
+	for id in GameState.AMULETS.keys():
+		var info: Dictionary = GameState.AMULETS[id]
+		var unlocked := id in GameState.unlocked_amulets
+		var equipped := id in GameState.equipped_amulets
+		var slots: int = int(info["slots"])
+
+		var row := HBoxContainer.new()
+		container.add_child(row)
+		var lbl := Label.new()
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if unlocked:
+			lbl.text = "%s [%d Slot] — %s" % [info["name"], slots, info["desc"]]
+		else:
+			lbl.text = "%s [%d Slot] — [LOCKED: Collect Relics / Clear Chapters]" % [info["name"], slots]
+			lbl.add_theme_color_override("font_color", Color(0.55, 0.58, 0.65))
+		row.add_child(lbl)
+
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(125, 36)
+		if not unlocked:
+			btn.text = "Locked"
+			btn.disabled = true
+		elif equipped:
+			btn.text = "EQUIPPED"
+		else:
+			btn.text = "Equip"
+			btn.disabled = (used + slots > total)
+		btn.pressed.connect(func():
+			if GameState.toggle_amulet(id):
+				AudioManager.play_sfx("switch")
+				populate_amulets(container, on_back)
+		)
 		row.add_child(btn)
 
 	var back := Button.new()

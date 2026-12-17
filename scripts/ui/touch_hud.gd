@@ -1,11 +1,62 @@
 class_name TouchHUD
 extends CanvasLayer
-## Adaptive Landscape HUD for Android Phones & Tablets, Desktop, and Controllers.
+## Lost Crown-inspired Adaptive HUD: Elixirs, Athra Surge, Minimap, Floating Callouts, Parry/Dodge/Chakram/Shadow Touch Arc, Amulets & Pause Menu.
+
+
+class RegionMinimap extends Control:
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.06, 0.11, 0.78))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.28, 0.75, 0.95, 0.55), false, 1.5)
+
+		var min_x := GameState.map_bounds.x
+		var span := maxf(40.0, GameState.map_bounds.y - min_x)
+		var pad := 8.0
+		var w := size.x - pad * 2.0
+		var mid_y := size.y * 0.55
+
+		for m in GameState.map_markers:
+			var kind: String = str(m["kind"])
+			var p: Vector3 = m["pos"]
+			if kind == "floor":
+				var x1 := pad + clampf((p.x - min_x) / span, 0.0, 1.0) * w
+				var x2 := pad + clampf((p.z - min_x) / span, 0.0, 1.0) * w
+				var py := mid_y - clampf(p.y, -12.0, 14.0) * 1.4
+				draw_line(Vector2(x1, py), Vector2(x2, py), Color(0.35, 0.65, 0.85, 0.7), 2.5)
+			else:
+				var mx := pad + clampf((p.x - min_x) / span, 0.0, 1.0) * w
+				var my := mid_y - clampf(p.y, -12.0, 14.0) * 1.4
+				var col := Color.WHITE
+				var r := 3.0
+				if kind == "shrine":
+					col = Color(0.25, 1.0, 0.55)
+				elif kind == "relic":
+					col = Color(1.0, 0.86, 0.25)
+				elif kind == "gate":
+					col = Color(1.0, 0.3, 0.35)
+				elif kind == "boss":
+					col = Color(1.0, 0.2, 0.75)
+					r = 4.2
+				elif kind == "exit":
+					col = Color(0.3, 0.95, 1.0)
+					r = 3.8
+				draw_circle(Vector2(mx, my), r, col)
+
+		var px := pad + clampf((GameState.player_world_pos.x - min_x) / span, 0.0, 1.0) * w
+		var p_y := mid_y - clampf(GameState.player_world_pos.y, -12.0, 14.0) * 1.4
+		draw_circle(Vector2(px, p_y), 4.0, Color.WHITE)
+		draw_circle(Vector2(px, p_y), 2.4, Color(0.25, 0.95, 1.0))
+
 
 var player: PlayerController
 
 var _hp_bar: ProgressBar
 var _hp_label: Label
+var _surge_bar: ProgressBar
+var _surge_label: Label
+var _elixir_label: Label
 var _o2_row: HBoxContainer
 var _o2_bar: ProgressBar
 var _o2_label: Label
@@ -17,6 +68,7 @@ var _obj_label: Label
 var _boss_panel: PanelContainer
 var _boss_name_label: Label
 var _boss_bar: ProgressBar
+var _callout_layer: Control
 
 var _touch_root: Control
 var _dpad_area: Control
@@ -33,6 +85,7 @@ var _dlg_queue: Array = []
 
 var _pause_panel: PanelContainer
 var _pause_content: VBoxContainer
+var _amulets_box: VBoxContainer
 var _upgrade_box: VBoxContainer
 var _settings_box: VBoxContainer
 var _pause_main_box: VBoxContainer
@@ -56,6 +109,7 @@ func _ready() -> void:
 	GameState.mode_changed.connect(_on_mode_changed)
 	GameState.boss_hud_updated.connect(_on_boss_hud)
 	GameState.dialogue_requested.connect(_on_dialogue_requested)
+	GameState.combat_callout.connect(_on_combat_callout)
 
 	_refresh_stats()
 	_refresh_touch_layout()
@@ -72,26 +126,32 @@ func _build_ui() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
+	_callout_layer = Control.new()
+	_callout_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_callout_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_callout_layer)
+
 	# TOP BAR
 	var top_margin := MarginContainer.new()
 	top_margin.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_margin.add_theme_constant_override("margin_left", 18)
-	top_margin.add_theme_constant_override("margin_right", 18)
-	top_margin.add_theme_constant_override("margin_top", 12)
+	top_margin.add_theme_constant_override("margin_left", 16)
+	top_margin.add_theme_constant_override("margin_right", 16)
+	top_margin.add_theme_constant_override("margin_top", 10)
 	top_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top_margin)
 
 	var top_hbox := HBoxContainer.new()
+	top_hbox.add_theme_constant_override("separation", 10)
 	top_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_margin.add_child(top_hbox)
 
-	# Left Status Card
-	var status_panel := _make_card(Color(0.05, 0.08, 0.14, 0.78))
-	status_panel.custom_minimum_size = Vector2(290, 0)
+	# Left Status Card (HP, Elixirs, Surge, O2)
+	var status_panel := _make_card(Color(0.04, 0.07, 0.13, 0.82))
+	status_panel.custom_minimum_size = Vector2(315, 0)
 	top_hbox.add_child(status_panel)
 
 	var st_vbox := VBoxContainer.new()
-	st_vbox.add_theme_constant_override("separation", 5)
+	st_vbox.add_theme_constant_override("separation", 4)
 	status_panel.add_child(st_vbox)
 
 	var top_meta := HBoxContainer.new()
@@ -99,7 +159,7 @@ func _build_ui() -> void:
 	_mode_label = Label.new()
 	_mode_label.text = "ON FOOT"
 	_mode_label.add_theme_color_override("font_color", Color(0.35, 0.92, 1.0))
-	_mode_label.add_theme_font_size_override("font_size", 13)
+	_mode_label.add_theme_font_size_override("font_size", 12)
 	top_meta.add_child(_mode_label)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -107,26 +167,43 @@ func _build_ui() -> void:
 	_meta_label = Label.new()
 	_meta_label.text = "CORES: 0 | RELICS: 0/3"
 	_meta_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
-	_meta_label.add_theme_font_size_override("font_size", 13)
+	_meta_label.add_theme_font_size_override("font_size", 12)
 	top_meta.add_child(_meta_label)
 
 	var hp_row := HBoxContainer.new()
 	st_vbox.add_child(hp_row)
 	_hp_label = Label.new()
 	_hp_label.text = "HP"
-	_hp_label.custom_minimum_size = Vector2(68, 0)
-	_hp_label.add_theme_font_size_override("font_size", 13)
+	_hp_label.custom_minimum_size = Vector2(64, 0)
+	_hp_label.add_theme_font_size_override("font_size", 12)
 	hp_row.add_child(_hp_label)
 	_hp_bar = _make_bar(Color(0.18, 0.88, 0.45))
 	hp_row.add_child(_hp_bar)
+	_elixir_label = Label.new()
+	_elixir_label.text = " [E:2/2]"
+	_elixir_label.add_theme_font_size_override("font_size", 12)
+	_elixir_label.add_theme_color_override("font_color", Color(0.4, 1.0, 0.65))
+	hp_row.add_child(_elixir_label)
+
+	var surge_row := HBoxContainer.new()
+	st_vbox.add_child(surge_row)
+	_surge_label = Label.new()
+	_surge_label.text = "SURGE"
+	_surge_label.custom_minimum_size = Vector2(64, 0)
+	_surge_label.add_theme_font_size_override("font_size", 11)
+	_surge_label.add_theme_color_override("font_color", Color(0.45, 0.92, 1.0))
+	surge_row.add_child(_surge_label)
+	_surge_bar = _make_bar(Color(0.25, 0.88, 1.0))
+	_surge_bar.custom_minimum_size = Vector2(160, 10)
+	surge_row.add_child(_surge_bar)
 
 	_o2_row = HBoxContainer.new()
 	_o2_row.visible = false
 	st_vbox.add_child(_o2_row)
 	_o2_label = Label.new()
 	_o2_label.text = "O2"
-	_o2_label.custom_minimum_size = Vector2(68, 0)
-	_o2_label.add_theme_font_size_override("font_size", 13)
+	_o2_label.custom_minimum_size = Vector2(64, 0)
+	_o2_label.add_theme_font_size_override("font_size", 12)
 	_o2_row.add_child(_o2_label)
 	_o2_bar = _make_bar(Color(0.25, 0.85, 1.0))
 	_o2_row.add_child(_o2_bar)
@@ -142,53 +219,62 @@ func _build_ui() -> void:
 	_stage_label = Label.new()
 	_stage_label.text = "%s — %s" % [info["code"], info["title"]]
 	_stage_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_stage_label.add_theme_font_size_override("font_size", 16)
+	_stage_label.add_theme_font_size_override("font_size", 15)
 	_stage_label.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
 	center_vbox.add_child(_stage_label)
 
 	_obj_label = Label.new()
 	_obj_label.text = info["subtitle"]
 	_obj_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_obj_label.add_theme_font_size_override("font_size", 13)
+	_obj_label.add_theme_font_size_override("font_size", 12)
 	_obj_label.add_theme_color_override("font_color", Color(0.75, 0.88, 1.0))
 	center_vbox.add_child(_obj_label)
 
 	_boss_panel = _make_card(Color(0.16, 0.04, 0.08, 0.86))
 	_boss_panel.visible = false
-	_boss_panel.custom_minimum_size = Vector2(440, 0)
+	_boss_panel.custom_minimum_size = Vector2(420, 0)
 	_boss_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	center_vbox.add_child(_boss_panel)
 	var bv := VBoxContainer.new()
 	_boss_panel.add_child(bv)
 	_boss_name_label = Label.new()
 	_boss_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_boss_name_label.add_theme_font_size_override("font_size", 14)
+	_boss_name_label.add_theme_font_size_override("font_size", 13)
 	_boss_name_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.35))
 	bv.add_child(_boss_name_label)
 	_boss_bar = _make_bar(Color(0.95, 0.22, 0.28))
-	_boss_bar.custom_minimum_size = Vector2(400, 14)
+	_boss_bar.custom_minimum_size = Vector2(380, 13)
 	bv.add_child(_boss_bar)
 
-	# Right Pause Button
+	# Top-Right Minimap + Menu Button
+	var right_top := HBoxContainer.new()
+	right_top.add_theme_constant_override("separation", 8)
+	top_hbox.add_child(right_top)
+
+	var minimap := RegionMinimap.new()
+	minimap.custom_minimum_size = Vector2(156, 62)
+	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right_top.add_child(minimap)
+
 	var pause_btn := Button.new()
 	pause_btn.text = "II  MENU"
-	pause_btn.custom_minimum_size = Vector2(104, 48)
+	pause_btn.custom_minimum_size = Vector2(92, 54)
 	pause_btn.pressed.connect(_toggle_pause)
-	top_hbox.add_child(pause_btn)
+	right_top.add_child(pause_btn)
 
-	# TOUCH CONTROLS OVERLAY
+	# LOST CROWN TOUCH CONTROLS OVERLAY
 	_touch_root = Control.new()
 	_touch_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_touch_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_touch_root)
 
-	# Bottom-Left Analog D-Pad
+	# Bottom-Left Analog Stick
 	_dpad_area = Control.new()
 	_dpad_area.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_dpad_area.offset_left = 26
-	_dpad_area.offset_bottom = -26
-	_dpad_area.offset_right = 246
-	_dpad_area.offset_top = -246
+	_dpad_area.offset_left = 24
+	_dpad_area.offset_bottom = -24
+	_dpad_area.offset_right = 244
+	_dpad_area.offset_top = -244
 	_dpad_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_touch_root.add_child(_dpad_area)
 
@@ -206,20 +292,24 @@ func _build_ui() -> void:
 	_dpad_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dpad_area.add_child(_dpad_knob)
 
-	# Bottom-Right Action Buttons Cluster
+	# Bottom-Right Ergonomic Lost Crown Thumb Fan
 	var btn_cluster := Control.new()
 	btn_cluster.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	btn_cluster.offset_left = -330
-	btn_cluster.offset_top = -270
-	btn_cluster.offset_right = -18
-	btn_cluster.offset_bottom = -18
+	btn_cluster.offset_left = -430
+	btn_cluster.offset_top = -310
+	btn_cluster.offset_right = -14
+	btn_cluster.offset_bottom = -14
 	btn_cluster.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_touch_root.add_child(btn_cluster)
 
-	_create_touch_btn(btn_cluster, "jump", "JUMP", Vector2(180, 130), Color(0.35, 0.95, 0.55))
-	_create_touch_btn(btn_cluster, "attack", "BLADE", Vector2(60, 145), Color(1.0, 0.65, 0.25))
-	_create_touch_btn(btn_cluster, "shoot", "BLAST", Vector2(75, 25), Color(0.35, 0.85, 1.0))
-	_create_touch_btn(btn_cluster, "dash", "DASH", Vector2(195, 15), Color(0.95, 0.45, 0.90))
+	_create_touch_btn(btn_cluster, "jump", "JUMP", Vector2(304, 188), 94.0, Color(0.35, 0.95, 0.55))
+	_create_touch_btn(btn_cluster, "attack", "BLADE", Vector2(204, 128), 102.0, Color(0.35, 0.92, 1.0))
+	_create_touch_btn(btn_cluster, "parry", "PARRY", Vector2(114, 194), 86.0, Color(1.0, 0.84, 0.25))
+	_create_touch_btn(btn_cluster, "dash", "DODGE", Vector2(106, 98), 86.0, Color(0.88, 0.45, 1.0))
+	_create_touch_btn(btn_cluster, "shoot", "CHAKRAM", Vector2(218, 22), 86.0, Color(1.0, 0.58, 0.22))
+	_create_touch_btn(btn_cluster, "shadow", "SHADOW", Vector2(16, 174), 76.0, Color(0.45, 0.82, 1.0))
+	_create_touch_btn(btn_cluster, "heal", "ELIXIR", Vector2(16, 86), 74.0, Color(0.3, 1.0, 0.55))
+	_create_touch_btn(btn_cluster, "surge", "SURGE!", Vector2(118, 8), 78.0, Color(0.25, 0.98, 1.0))
 
 	# DIALOGUE OVERLAY
 	_dialogue_panel = _make_card(Color(0.04, 0.07, 0.13, 0.92))
@@ -254,17 +344,14 @@ func _build_ui() -> void:
 	next_btn.pressed.connect(_advance_dialogue)
 	d_btns.add_child(next_btn)
 
-	# PAUSE / UPGRADES / SETTINGS OVERLAY
 	_build_pause_panel(root)
-
-	# RESULT PANEL (VICTORY / DEFEAT)
 	_build_result_panel(root)
 
 
-func _create_touch_btn(parent: Control, action: String, title: String, pos: Vector2, tint: Color) -> void:
+func _create_touch_btn(parent: Control, action: String, title: String, pos: Vector2, sz: float, tint: Color) -> void:
 	var btn := Control.new()
 	btn.position = pos
-	btn.size = Vector2(96, 96)
+	btn.size = Vector2(sz, sz)
 	btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(btn)
 
@@ -281,7 +368,7 @@ func _create_touch_btn(parent: Control, action: String, title: String, pos: Vect
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.add_theme_font_size_override("font_size", 12 if sz < 85.0 else 13)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(lbl)
 
@@ -313,7 +400,9 @@ func _input(event: InputEvent) -> void:
 				return
 			for action in _action_btns.keys():
 				var b_ctrl: Control = _action_btns[action]["root"]
-				if b_ctrl.get_global_rect().grow(14.0).has_point(st.position):
+				if not b_ctrl.visible:
+					continue
+				if b_ctrl.get_global_rect().grow(10.0).has_point(st.position):
 					_action_touch_indices[st.index] = action
 					Input.action_press(action)
 					(_action_btns[action]["tex"] as Control).scale = Vector2(0.9, 0.9)
@@ -352,6 +441,12 @@ func _refresh_stats() -> void:
 		_hp_bar.max_value = maxf(1.0, GameState.player_max_hp)
 		_hp_bar.value = GameState.player_hp
 		_hp_label.text = "HP %d" % int(ceilf(GameState.player_hp))
+	if _elixir_label:
+		_elixir_label.text = " [E:%d/%d]" % [GameState.player_elixirs, GameState.player_max_elixirs]
+	if _surge_bar:
+		_surge_bar.max_value = 100.0
+		_surge_bar.value = GameState.player_surge
+		_surge_label.text = "SURGE!" if GameState.player_surge >= 100.0 else "SURGE"
 	if _o2_bar:
 		_o2_row.visible = (GameState.active_mode == "diving")
 		_o2_bar.max_value = maxf(1.0, GameState.player_max_oxygen)
@@ -360,6 +455,13 @@ func _refresh_stats() -> void:
 	if _meta_label:
 		var rel := GameState.get_stage_relic_count(GameState.current_stage_index)
 		_meta_label.text = "CORES: %d | RELICS: %d/3" % [GameState.energy_cores, rel]
+	if _action_btns.has("surge"):
+		(_action_btns["surge"]["root"] as Control).visible = (GameState.player_surge >= 100.0)
+	if _action_btns.has("heal"):
+		(_action_btns["heal"]["label"] as Label).text = "ELIXIR %d" % GameState.player_elixirs
+	if _action_btns.has("shadow"):
+		(_action_btns["shadow"]["root"] as Control).visible = (GameState.active_mode == "foot")
+		(_action_btns["shadow"]["label"] as Label).text = "WARP!" if GameState.player_has_shadow else "SHADOW"
 
 
 func _refresh_touch_layout() -> void:
@@ -367,7 +469,7 @@ func _refresh_touch_layout() -> void:
 		return
 	_touch_root.visible = GameState.should_show_touch_controls()
 	var sc := float(GameState.settings.get("touch_hud_scale", 1.0))
-	var op := float(GameState.settings.get("touch_hud_opacity", 0.82))
+	var op := float(GameState.settings.get("touch_hud_opacity", 0.85))
 	_touch_root.modulate.a = op
 	_dpad_area.scale = Vector2(sc, sc)
 	_dpad_area.pivot_offset = Vector2(0, 220)
@@ -383,28 +485,50 @@ func _on_mode_changed(mode_name: String) -> void:
 	match mode_name:
 		"vehicle_land":
 			_mode_label.text = "TRAILBIKE"
-			_set_btn_labels("JUMP", "TURRET", "BLASTER", "NITRO")
+			_set_btn_labels("JUMP", "TURRET", "BLASTER", "NITRO", "PARRY")
 		"diving":
 			_mode_label.text = "DIVING SUIT"
-			_set_btn_labels("SWIM UP", "KNIFE", "HARPOON", "DASH")
+			_set_btn_labels("SWIM UP", "BLADE", "HARPOON", "DODGE", "PARRY")
 		"submarine":
 			_mode_label.text = "NAUTILUS-IV"
-			_set_btn_labels("SURFACE", "SONAR", "TORPEDO", "BOOST")
+			_set_btn_labels("SURFACE", "SONAR", "TORPEDO", "BOOST", "SHIELD")
 		"aircraft":
 			_mode_label.text = "HORIZON JET"
-			_set_btn_labels("CLIMB", "LASERS", "MISSILE", "ROLL")
+			_set_btn_labels("CLIMB", "LASERS", "MISSILE", "ROLL", "SHIELD")
 		_:
 			_mode_label.text = "ON FOOT"
-			_set_btn_labels("JUMP", "BLADE", "BLAST", "DASH")
+			_set_btn_labels("JUMP", "BLADE", "CHAKRAM", "DODGE", "PARRY")
 
 
-func _set_btn_labels(j: String, a: String, s: String, d: String) -> void:
+func _set_btn_labels(j: String, a: String, s: String, d: String, p: String) -> void:
 	if _action_btns.is_empty():
 		return
 	(_action_btns["jump"]["label"] as Label).text = j
 	(_action_btns["attack"]["label"] as Label).text = a
 	(_action_btns["shoot"]["label"] as Label).text = s
 	(_action_btns["dash"]["label"] as Label).text = d
+	(_action_btns["parry"]["label"] as Label).text = p
+
+
+func _on_combat_callout(text: String, world_pos: Vector3, color: Color) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var screen_pos := cam.unproject_position(world_pos)
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.position = screen_pos - Vector2(50, 20)
+	lbl.add_theme_font_size_override("font_size", 18)
+	lbl.add_theme_color_override("font_color", color)
+	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl.add_theme_constant_override("outline_size", 4)
+	_callout_layer.add_child(lbl)
+
+	var tw := lbl.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(lbl, "position:y", lbl.position.y - 48.0, 0.75)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.75)
+	tw.chain().tween_callback(lbl.queue_free)
 
 
 func _on_objective_updated(text: String) -> void:
@@ -453,11 +577,11 @@ func _close_dialogue() -> void:
 func _build_pause_panel(root: Control) -> void:
 	_pause_panel = _make_card(Color(0.04, 0.06, 0.12, 0.94))
 	_pause_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_pause_panel.custom_minimum_size = Vector2(540, 440)
-	_pause_panel.offset_left = -270
-	_pause_panel.offset_right = 270
-	_pause_panel.offset_top = -220
-	_pause_panel.offset_bottom = 220
+	_pause_panel.custom_minimum_size = Vector2(600, 470)
+	_pause_panel.offset_left = -300
+	_pause_panel.offset_right = 300
+	_pause_panel.offset_top = -235
+	_pause_panel.offset_bottom = 235
 	_pause_panel.visible = false
 	root.add_child(_pause_panel)
 
@@ -480,11 +604,16 @@ func _build_pause_panel(root: Control) -> void:
 	_pause_main_box.add_theme_constant_override("separation", 8)
 	_pause_content.add_child(_pause_main_box)
 	_add_menu_btn(_pause_main_box, "Resume Mission", _toggle_pause)
+	_add_menu_btn(_pause_main_box, "Horizon Amulets Loadout (%d/%d Slots)" % [GameState.get_used_amulet_slots(), GameState.get_max_amulet_slots()], func(): _show_pause_sub("amulets"))
 	_add_menu_btn(_pause_main_box, "Field Upgrades Workshop", func(): _show_pause_sub("upgrades"))
 	_add_menu_btn(_pause_main_box, "Graphics, Controls & Audio", func(): _show_pause_sub("settings"))
-	_add_menu_btn(_pause_main_box, "Reload Checkpoint", func(): SceneFlow.restart_current_stage(true))
+	_add_menu_btn(_pause_main_box, "Reload Shrine Checkpoint", func(): SceneFlow.restart_current_stage(true))
 	_add_menu_btn(_pause_main_box, "Restart Stage", func(): SceneFlow.restart_current_stage(false))
 	_add_menu_btn(_pause_main_box, "Return to Main Menu", func(): SceneFlow.goto_main_menu())
+
+	_amulets_box = VBoxContainer.new()
+	_amulets_box.visible = false
+	_pause_content.add_child(_amulets_box)
 
 	_upgrade_box = VBoxContainer.new()
 	_upgrade_box.visible = false
@@ -497,9 +626,12 @@ func _build_pause_panel(root: Control) -> void:
 
 func _show_pause_sub(sub: String) -> void:
 	_pause_main_box.visible = (sub == "main")
+	_amulets_box.visible = (sub == "amulets")
 	_upgrade_box.visible = (sub == "upgrades")
 	_settings_box.visible = (sub == "settings")
-	if sub == "upgrades":
+	if sub == "amulets":
+		SettingsUI.populate_amulets(_amulets_box, func(): _show_pause_sub("main"))
+	elif sub == "upgrades":
 		SettingsUI.populate_upgrades(_upgrade_box, func(): _show_pause_sub("main"))
 	elif sub == "settings":
 		SettingsUI.populate_settings(_settings_box, func(): _show_pause_sub("main"))
@@ -574,8 +706,8 @@ func show_defeat() -> void:
 	_is_victory_state = false
 	get_tree().paused = true
 	_result_title.text = "SIGNAL LOST"
-	_result_desc.text = "Your suit or vehicle sustained critical damage.\nRestore from last Beacon or restart the stage."
-	_result_primary_btn.text = "Respawn at Checkpoint" if GameState.has_checkpoint else "Retry Stage"
+	_result_desc.text = "Your suit or vehicle sustained critical damage.\nRestore from last Shrine or restart the stage."
+	_result_primary_btn.text = "Respawn at Shrine" if GameState.has_checkpoint else "Retry Stage"
 	_result_panel.visible = true
 
 
@@ -596,7 +728,7 @@ func _make_card(bg_col: Color) -> PanelContainer:
 	sb.border_color = Color(0.28, 0.72, 0.92, 0.55)
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(10)
-	sb.set_content_margin_all(12)
+	sb.set_content_margin_all(10)
 	pc.add_theme_stylebox_override("panel", sb)
 	return pc
 
@@ -605,7 +737,7 @@ func _make_bar(fill_col: Color) -> ProgressBar:
 	var pb := ProgressBar.new()
 	pb.show_percentage = false
 	pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pb.custom_minimum_size = Vector2(160, 14)
+	pb.custom_minimum_size = Vector2(150, 13)
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.08, 0.10, 0.15, 0.9)
 	bg.set_corner_radius_all(4)

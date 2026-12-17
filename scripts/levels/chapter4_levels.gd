@@ -31,13 +31,14 @@ static func _build_4_1(lb: LevelBuilder) -> Dictionary:
 
 	lb.add_story_trigger(Vector3(4, 2, 0), Vector3(4, 6, 2), [
 		{"speaker": "KAI (EXPLORER)", "text": "This underground metropolis is powered by pure Horizon Energy... and Sentinel Mechs guard every gate."},
-		{"speaker": "ARIA (COMMS)", "text": "Solve the multi-tier conduit locks to reach the Clockwork Core."}
-	], "Breach the Obsidian Gate security locks")
+		{"speaker": "ARIA (COMMS)", "text": "Crimson Glints are UNBLOCKABLE — Dodge through them! Drop a Shadow Anchor before dropping down to warp back instantly!"}
+	], "Breach the Obsidian Gate with Shadow Anchor & Chakram")
 
 	lb.add_enemy("sentinel_mech", Vector3(26, 1.5, 0), 5.0)
+	lb.add_pendulum(Vector3(38, 9.0, 0), 6.5, 2.5, 55.0)
 	lb.add_platform(36, 3.8, 5.0)
 	lb.add_collectible("relic", Vector3(36, 5.2, 0), 0)
-	lb.add_puzzle_gate("gate_4_1a", Vector3(52, 3.0, 0), Vector3(1.2, 6.0, 3.0), Vector3(42, 7.2, 0))
+	lb.add_puzzle_gate("gate_4_1a", Vector3(52, 3.0, 0), Vector3(1.2, 6.0, 3.0), Vector3(42, 7.8, 0))
 	lb.add_platform(42, 6.2, 5.0)
 
 	# Multi-level puzzle chamber

@@ -217,6 +217,13 @@ def generate_sfx():
     synth_sfx("boss_roar", 0.70, lambda t, d: (math.sin(2 * math.pi * (95 - 35 * t / d) * t) * 0.5 + math.sin(2 * math.pi * 142 * t) * 0.3 + rng.uniform(-0.2, 0.2)) * (1 - t / d * 0.6))
     synth_sfx("ui_click", 0.08, lambda t, d: math.sin(2 * math.pi * 740 * t) * (1 - t / d) * 0.35)
     synth_sfx("victory", 0.90, lambda t, d: math.sin(2 * math.pi * ([523.25, 659.25, 783.99, 1046.5][min(3, int(t / d * 4))]) * t) * 0.38 * (1 - 0.3 * (t / d)))
+    synth_sfx("parry_clang", 0.32, lambda t, d: (math.sin(2 * math.pi * 1320 * t) * 0.45 + math.sin(2 * math.pi * 1980 * t) * 0.35 + rng.uniform(-0.2, 0.2) * math.exp(-t * 16.0)) * math.exp(-t * 6.5))
+    synth_sfx("enemy_glint", 0.22, lambda t, d: math.sin(2 * math.pi * (920 + 520 * (t / d)) * t) * (1 - t / d) * 0.4)
+    synth_sfx("surge_burst", 0.55, lambda t, d: (math.sin(2 * math.pi * (220 + 660 * (t / d)) * t) * 0.45 + rng.uniform(-0.25, 0.25) * (1 - t / d)) * (1 - t / d * 0.5))
+    synth_sfx("heal_chime", 0.40, lambda t, d: (math.sin(2 * math.pi * 587.33 * t) + 0.7 * math.sin(2 * math.pi * 880.0 * t)) * math.exp(-t * 4.2) * 0.38)
+    synth_sfx("shadow_warp", 0.28, lambda t, d: math.sin(2 * math.pi * (760 - 520 * (t / d)) * t) * (1 - t / d) * 0.45)
+    synth_sfx("combo_finisher", 0.24, lambda t, d: (rng.uniform(-0.5, 0.5) * math.exp(-t * 10.0) + math.sin(2 * math.pi * (420 - 240 * t / d) * t) * 0.5) * (1 - t / d))
+    synth_sfx("heavy_slam", 0.36, lambda t, d: (math.sin(2 * math.pi * (110 - 60 * t / d) * t) * 0.7 + rng.uniform(-0.4, 0.4) * math.exp(-t * 8.0)) * (1 - t / d))
 
 
 def generate_music_loop(name: str, chord_prog, bass_notes, bpm: float = 110.0, bars: int = 4, sr: int = 22050):

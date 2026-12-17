@@ -14,6 +14,7 @@ func _init(p_root: Node3D, p_stage_idx: int, p_chapter: int) -> void:
 	root = p_root
 	stage_idx = p_stage_idx
 	chapter = p_chapter
+	GameState.reset_stage_map(-12.0, 290.0)
 	match chapter:
 		1:
 			terrain_mat = MeshFactory.get_textured_mat("moss_ground", Color.WHITE, Vector3(0.35, 0.35, 0.35))
@@ -99,6 +100,7 @@ func add_block(center: Vector3, size: Vector3, use_accent: bool = false) -> Stat
 func add_floor_segment(x_start: float, x_end: float, top_y: float = 0.0, thickness: float = 6.0, use_accent: bool = false) -> void:
 	var w := x_end - x_start
 	add_block(Vector3((x_start + x_end) * 0.5, top_y - thickness * 0.5, 0.0), Vector3(w, thickness, 3.6), use_accent)
+	GameState.add_map_marker("floor", Vector3(x_start, top_y, x_end))
 
 
 func add_platform(x: float, y: float, width: float = 4.5, use_accent: bool = true) -> void:
@@ -107,6 +109,10 @@ func add_platform(x: float, y: float, width: float = 4.5, use_accent: bool = tru
 
 func add_moving_platform(pos: Vector3, size: Vector3, offset: Vector3, speed: float = 1.6) -> void:
 	root.add_child(WorldEntities.MovingPlatform.new(pos, size, offset, speed, accent_mat))
+
+
+func add_pendulum(pos: Vector3, length: float = 5.0, spd: float = 2.2, max_ang_deg: float = 50.0) -> void:
+	root.add_child(WorldEntities.PendulumTrap.new(pos, length, spd, max_ang_deg))
 
 
 func add_wall(x: float, y_bot: float, y_top: float, width: float = 2.0) -> void:
@@ -120,12 +126,15 @@ func add_hazard(kind: String, pos: Vector3, size: Vector3, dmg: float = 22.0) ->
 
 func add_checkpoint(pos: Vector3) -> void:
 	root.add_child(WorldEntities.CheckpointBeacon.new(pos))
+	GameState.add_map_marker("shrine", pos, "Shrine")
 
 
 func add_collectible(kind: String, pos: Vector3, relic_id: int = 0) -> void:
 	if kind == "relic" and GameState.relics_collected.has("%d_%d" % [stage_idx, relic_id]):
 		return
 	root.add_child(WorldEntities.CollectibleItem.new(kind, pos, stage_idx, relic_id))
+	if kind == "relic":
+		GameState.add_map_marker("relic", pos, "Relic")
 
 
 func add_core_arc(x_start: float, y_base: float, count: int = 4, step_x: float = 1.6, arc_h: float = 1.4) -> void:
@@ -148,6 +157,7 @@ func add_puzzle_gate(gate_id: String, gate_pos: Vector3, gate_size: Vector3, swi
 	root.add_child(gate)
 	var sw := WorldEntities.SwitchLever.new(switch_pos, gate)
 	root.add_child(sw)
+	GameState.add_map_marker("gate", gate_pos, gate_id)
 	return gate
 
 
@@ -166,6 +176,7 @@ func add_story_trigger(pos: Vector3, size: Vector3, entries: Array, objective: S
 func add_exit_portal(pos: Vector3, locked: bool = false) -> WorldEntities.StageExitPortal:
 	exit_portal = WorldEntities.StageExitPortal.new(pos, locked)
 	root.add_child(exit_portal)
+	GameState.add_map_marker("exit", pos, "Exit")
 	return exit_portal
 
 
@@ -174,4 +185,5 @@ func add_boss(boss_type: String, pos: Vector3, arena_center: Vector3) -> BossCon
 	b.setup(boss_type, arena_center)
 	root.add_child(b)
 	b.global_position = pos
+	GameState.add_map_marker("boss", pos, boss_type)
 	return b

@@ -185,3 +185,52 @@ static func build_aircraft_rig() -> Node3D:
 	# Thruster glow
 	root.add_child(make_sphere(0.24, engine_mat, Vector3(-1.18, 0, 0), Vector3(1.2, 0.85, 0.85)))
 	return root
+
+
+static func spawn_slash_arc(parent: Node, pos: Vector3, facing: float, color: Color = Color(0.3, 0.95, 1.0), scale_mult: float = 1.0) -> void:
+	var arc := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.72 * scale_mult
+	torus.outer_radius = 1.08 * scale_mult
+	torus.rings = 16
+	torus.ring_segments = 8
+	arc.mesh = torus
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(color.r, color.g, color.b, 0.88)
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 3.2
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	arc.material_override = mat
+	arc.position = pos + Vector3(facing * 0.65, 0.1, 0)
+	arc.rotation_degrees = Vector3(90, 0, 0 if facing > 0 else 180)
+	parent.add_child(arc)
+	var tw := arc.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(arc, "scale", Vector3(1.35, 1.35, 1.35), 0.14)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.14)
+	tw.chain().tween_callback(arc.queue_free)
+
+
+static func spawn_shock_ring(parent: Node, pos: Vector3, color: Color, target_scale: float = 6.0, duration: float = 0.35) -> void:
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.75
+	torus.outer_radius = 1.0
+	ring.mesh = torus
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(color.r, color.g, color.b, 0.85)
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 3.5
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = mat
+	ring.position = pos
+	ring.rotation_degrees = Vector3(90, 0, 0)
+	parent.add_child(ring)
+	var tw := ring.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(ring, "scale", Vector3(target_scale, target_scale, target_scale), duration)
+	tw.tween_property(mat, "albedo_color:a", 0.0, duration)
+	tw.chain().tween_callback(ring.queue_free)
+

@@ -1,21 +1,29 @@
 class_name EnemyBase
 extends CharacterBody3D
-## Multi-archetype 2.5D enemy AI covering land, underwater, aerial, and underground chapters.
+## 2.5D Enemy AI with Lost Crown attack windups, Golden/Crimson parry telegraphs, stagger, and knockback.
 
 var enemy_type: String = "temple_guard"
-var hp: float = 45.0
-var max_hp: float = 45.0
+var hp: float = 55.0
+var max_hp: float = 55.0
 var speed: float = 3.8
 var contact_damage: float = 16.0
-var core_reward: int = 8
+var core_reward: int = 10
 
 var _origin: Vector3 = Vector3.ZERO
 var _dir: float = -1.0
 var _patrol_range: float = 5.5
 var _shoot_cd: float = 1.6
+var _attack_cd: float = 1.2
+var _windup_timer: float = 0.0
+var _strike_timer: float = 0.0
+var _stagger_timer: float = 0.0
+var _unblockable_next: bool = false
 var _flash_timer: float = 0.0
 var _anim_t: float = 0.0
+
 var _visual: Node3D
+var _glint_mesh: MeshInstance3D
+var _hp_bar_mesh: MeshInstance3D
 var _player_ref: PlayerController = null
 
 
@@ -23,7 +31,7 @@ func setup(p_type: String, p_patrol: float = 5.5) -> void:
 	enemy_type = p_type
 	_patrol_range = p_patrol
 
-	collision_layer = 4 # Layer 3: Enemy
+	collision_layer = 4 # Enemy
 	collision_mask = 1 | 2 # World + Player
 
 	var col := CollisionShape3D.new()
@@ -32,41 +40,41 @@ func setup(p_type: String, p_patrol: float = 5.5) -> void:
 
 	match enemy_type:
 		"temple_guard":
-			hp = 52.0
-			speed = 4.0
-			contact_damage = 16.0
-			core_reward = 10
-			box.size = Vector3(0.9, 1.6, 0.9)
+			hp = 64.0
+			speed = 4.2
+			contact_damage = 18.0
+			core_reward = 12
+			box.size = Vector3(0.95, 1.65, 0.9)
 			var body_mat := MeshFactory.get_solid_mat(Color(0.45, 0.25, 0.16), 0.35, 0.6)
 			var eye_mat := MeshFactory.get_solid_mat(Color(1.0, 0.35, 0.1), 0.1, 0.2, Color(1.0, 0.35, 0.1), 2.5)
 			_visual.add_child(MeshFactory.make_box(Vector3(0.7, 1.2, 0.55), body_mat))
 			_visual.add_child(MeshFactory.make_box(Vector3(0.45, 0.38, 0.45), body_mat, Vector3(0, 0.78, 0)))
 			_visual.add_child(MeshFactory.make_box(Vector3(0.32, 0.10, 0.32), eye_mat, Vector3(-0.14, 0.80, 0)))
 		"jungle_drone":
-			hp = 38.0
+			hp = 42.0
 			speed = 4.6
 			contact_damage = 14.0
-			core_reward = 10
+			core_reward = 11
 			box.size = Vector3(1.0, 0.9, 0.9)
 			var hull := MeshFactory.get_solid_mat(Color(0.24, 0.34, 0.28), 0.65, 0.35)
 			var eye := MeshFactory.get_solid_mat(Color(1.0, 0.25, 0.2), 0.1, 0.2, Color(1.0, 0.2, 0.15), 2.8)
 			_visual.add_child(MeshFactory.make_sphere(0.48, hull))
 			_visual.add_child(MeshFactory.make_sphere(0.18, eye, Vector3(-0.38, 0, 0)))
 		"sea_jelly":
-			hp = 36.0
+			hp = 38.0
 			speed = 2.4
 			contact_damage = 18.0
-			core_reward = 9
+			core_reward = 10
 			box.size = Vector3(1.0, 1.2, 0.9)
 			var cap_mat := MeshFactory.get_solid_mat(Color(0.3, 0.85, 1.0, 0.85), 0.1, 0.2, Color(0.3, 0.85, 1.0), 2.2, true)
 			_visual.add_child(MeshFactory.make_sphere(0.52, cap_mat, Vector3(0, 0.2, 0), Vector3(1.0, 0.75, 1.0)))
 			_visual.add_child(MeshFactory.make_cylinder(0.06, 0.06, 0.75, cap_mat, Vector3(-0.18, -0.35, 0)))
 			_visual.add_child(MeshFactory.make_cylinder(0.06, 0.06, 0.75, cap_mat, Vector3(0.18, -0.35, 0)))
 		"abyss_shark":
-			hp = 68.0
+			hp = 74.0
 			speed = 6.2
 			contact_damage = 22.0
-			core_reward = 14
+			core_reward = 15
 			box.size = Vector3(1.8, 0.85, 0.9)
 			var skin := MeshFactory.get_solid_mat(Color(0.16, 0.24, 0.36), 0.3, 0.5)
 			var fin := MeshFactory.get_solid_mat(Color(0.95, 0.3, 0.2), 0.1, 0.2, Color(0.95, 0.25, 0.2), 2.2)
@@ -74,10 +82,10 @@ func setup(p_type: String, p_patrol: float = 5.5) -> void:
 			_visual.add_child(MeshFactory.make_box(Vector3(0.45, 0.45, 0.12), skin, Vector3(0, 0.5, 0), Vector3(0, 0, -25)))
 			_visual.add_child(MeshFactory.make_sphere(0.14, fin, Vector3(-0.7, 0.1, 0)))
 		"sky_interceptor":
-			hp = 48.0
-			speed = 6.5
+			hp = 50.0
+			speed = 6.6
 			contact_damage = 18.0
-			core_reward = 12
+			core_reward = 14
 			box.size = Vector3(1.5, 0.8, 0.9)
 			var jet := MeshFactory.get_solid_mat(Color(0.35, 0.22, 0.38), 0.7, 0.3)
 			var core := MeshFactory.get_solid_mat(Color(1.0, 0.35, 0.2), 0.1, 0.2, Color(1.0, 0.35, 0.2), 2.8)
@@ -85,10 +93,10 @@ func setup(p_type: String, p_patrol: float = 5.5) -> void:
 			_visual.add_child(MeshFactory.make_box(Vector3(0.5, 0.10, 1.5), jet))
 			_visual.add_child(MeshFactory.make_sphere(0.18, core, Vector3(-0.68, 0, 0)))
 		"sky_turret":
-			hp = 64.0
+			hp = 68.0
 			speed = 0.0
 			contact_damage = 14.0
-			core_reward = 14
+			core_reward = 15
 			box.size = Vector3(1.2, 1.2, 1.0)
 			var metal := MeshFactory.get_solid_mat(Color(0.42, 0.46, 0.52), 0.75, 0.35)
 			var glow := MeshFactory.get_solid_mat(Color(1.0, 0.2, 0.2), 0.1, 0.2, Color(1.0, 0.2, 0.2), 2.5)
@@ -96,10 +104,10 @@ func setup(p_type: String, p_patrol: float = 5.5) -> void:
 			_visual.add_child(MeshFactory.make_box(Vector3(0.8, 0.22, 0.22), metal, Vector3(-0.6, 0.22, 0)))
 			_visual.add_child(MeshFactory.make_sphere(0.20, glow, Vector3(0, 0.55, 0)))
 		"sentinel_mech":
-			hp = 115.0
-			speed = 3.2
-			contact_damage = 24.0
-			core_reward = 20
+			hp = 135.0
+			speed = 3.4
+			contact_damage = 26.0
+			core_reward = 24
 			box.size = Vector3(1.3, 2.0, 1.1)
 			var obs := MeshFactory.get_solid_mat(Color(0.18, 0.20, 0.30), 0.8, 0.28)
 			var neon := MeshFactory.get_solid_mat(Color(0.95, 0.25, 0.75), 0.1, 0.2, Color(0.95, 0.25, 0.75), 3.0)
@@ -113,8 +121,25 @@ func setup(p_type: String, p_patrol: float = 5.5) -> void:
 	add_child(col)
 	add_child(_visual)
 
+	_glint_mesh = MeshFactory.make_sphere(
+		0.28,
+		MeshFactory.get_solid_mat(Color(1.0, 0.85, 0.2), 0.1, 0.1, Color(1.0, 0.85, 0.2), 3.8),
+		Vector3(0, 1.35, 0)
+	)
+	_glint_mesh.visible = false
+	add_child(_glint_mesh)
+
+	_hp_bar_mesh = MeshFactory.make_box(
+		Vector3(1.2, 0.12, 0.12),
+		MeshFactory.get_solid_mat(Color(0.95, 0.25, 0.25), 0.1, 0.4, Color(0.95, 0.2, 0.2), 1.4),
+		Vector3(0, 1.15, 0)
+	)
+	_hp_bar_mesh.visible = false
+	add_child(_hp_bar_mesh)
+
 
 func _ready() -> void:
+	add_to_group("enemies")
 	_origin = global_position
 	_shoot_cd = randf_range(0.8, 2.0)
 
@@ -130,20 +155,56 @@ func _physics_process(delta: float) -> void:
 	if _player_ref == null or not is_instance_valid(_player_ref):
 		_player_ref = get_tree().get_first_node_in_group("player") as PlayerController
 
+	var is_ground := enemy_type in ["temple_guard", "sentinel_mech"]
+	if is_ground:
+		velocity.y -= 28.0 * delta
+
+	if _stagger_timer > 0.0:
+		_stagger_timer -= delta
+		_glint_mesh.visible = false
+		velocity.x = lerpf(velocity.x, 0.0, delta * 8.0)
+		move_and_slide()
+		position.z = 0.0
+		return
+
 	var dist_to_player := 999.0
 	var to_player := Vector3.LEFT
 	if _player_ref:
 		to_player = _player_ref.global_position - global_position
 		dist_to_player = to_player.length()
 
-	var is_ground := enemy_type in ["temple_guard", "sentinel_mech"]
-	if is_ground:
-		velocity.y -= 28.0 * delta
+	if _attack_cd > 0.0:
+		_attack_cd -= delta
 
-	if speed > 0.0:
-		if dist_to_player < 13.0 and enemy_type in ["temple_guard", "abyss_shark", "sentinel_mech"]:
+	if _windup_timer > 0.0:
+		_windup_timer -= delta
+		velocity.x = lerpf(velocity.x, 0.0, delta * 10.0)
+		_glint_mesh.visible = true
+		_glint_mesh.scale = Vector3.ONE * (1.0 + sin(_anim_t * 25.0) * 0.25)
+		if _windup_timer <= 0.0:
+			_glint_mesh.visible = false
+			_strike_timer = 0.26
+			velocity.x = _dir * speed * 2.9
+			if enemy_type == "abyss_shark":
+				velocity.y = clampf(to_player.y * 2.5, -5.0, 5.0)
+	elif _strike_timer > 0.0:
+		_strike_timer -= delta
+		if dist_to_player < 1.85 and _player_ref:
+			_strike_timer = 0.0
+			if not _player_ref.try_parry_incoming(global_position, _unblockable_next, self):
+				_player_ref.take_damage(contact_damage * (1.35 if _unblockable_next else 1.0), _unblockable_next, global_position)
+	elif speed > 0.0:
+		if dist_to_player < 4.0 and _attack_cd <= 0.0 and enemy_type in ["temple_guard", "abyss_shark", "sentinel_mech"]:
+			_dir = signf(to_player.x) if absf(to_player.x) > 0.2 else _dir
+			_unblockable_next = (enemy_type == "sentinel_mech" and randf() < 0.4)
+			var glint_col := Color(1.0, 0.15, 0.2) if _unblockable_next else Color(1.0, 0.85, 0.2)
+			_glint_mesh.material_override = MeshFactory.get_solid_mat(glint_col, 0.1, 0.1, glint_col, 3.8)
+			_windup_timer = 0.46
+			_attack_cd = 1.65
+			AudioManager.play_sfx("enemy_glint")
+		elif dist_to_player < 13.0 and enemy_type in ["temple_guard", "abyss_shark", "sentinel_mech"]:
 			_dir = signf(to_player.x) if absf(to_player.x) > 0.3 else _dir
-			velocity.x = _dir * speed * 1.35
+			velocity.x = _dir * speed * 1.25
 			if enemy_type == "abyss_shark":
 				velocity.y = clampf(to_player.y * 2.0, -4.5, 4.5)
 		else:
@@ -162,34 +223,46 @@ func _physics_process(delta: float) -> void:
 	if is_on_wall() and speed > 0.0:
 		_dir = -_dir
 
-	# Ranged attacks
 	if enemy_type in ["jungle_drone", "sky_interceptor", "sky_turret", "sentinel_mech"] and dist_to_player < 18.0:
 		_shoot_cd -= delta
 		if _shoot_cd <= 0.0 and _player_ref:
-			_shoot_cd = 1.45 if enemy_type == "sentinel_mech" else 1.85
+			_shoot_cd = 1.5 if enemy_type == "sentinel_mech" else 1.85
 			var aim := (_player_ref.global_position - global_position)
 			aim.z = 0.0
 			if aim.length() > 0.1:
 				var bolt := Projectile.new()
-				bolt.setup("enemy_bolt", aim.normalized() * 12.5, contact_damage * 0.85, false)
+				bolt.setup("enemy_bolt", aim.normalized() * 12.5, contact_damage * 0.85, false, false)
 				get_parent().add_child(bolt)
 				bolt.global_position = global_position + aim.normalized() * 0.9
 
-	# Contact damage with player
 	for i in range(get_slide_collision_count()):
 		var c := get_slide_collision(i)
 		var b := c.get_collider()
 		if b is PlayerController:
 			var p := b as PlayerController
 			if p.mode == "vehicle_land" and p._dash_timer > 0.0:
-				take_damage(50.0)
-			else:
-				p.take_damage(contact_damage)
+				take_damage(55.0, true, p.global_position)
+			elif not p.try_parry_incoming(global_position, _unblockable_next, self):
+				p.take_damage(contact_damage, _unblockable_next, global_position)
 
 
-func take_damage(amount: float) -> void:
+func on_parried(counter_damage: float) -> void:
+	_windup_timer = 0.0
+	_strike_timer = 0.0
+	_glint_mesh.visible = false
+	_stagger_timer = 1.75
+	take_damage(counter_damage, true, _player_ref.global_position if _player_ref else global_position)
+
+
+func take_damage(amount: float, heavy: bool = false, from_pos: Vector3 = Vector3.ZERO) -> void:
 	hp -= amount
 	_flash_timer = 0.22
+	_hp_bar_mesh.visible = true
+	_hp_bar_mesh.scale.x = maxf(0.05, hp / max_hp)
+	if heavy and from_pos != Vector3.ZERO:
+		velocity.x = signf(global_position.x - from_pos.x) * 8.5
+		if enemy_type in ["temple_guard", "sentinel_mech"]:
+			velocity.y = 5.5
 	AudioManager.play_sfx("hit")
 	if hp <= 0.0:
 		_die()
@@ -197,5 +270,6 @@ func take_damage(amount: float) -> void:
 
 func _die() -> void:
 	AudioManager.play_sfx("explosion", 0.12)
+	MeshFactory.spawn_shock_ring(get_parent(), global_position, Color(1.0, 0.5, 0.2), 2.4, 0.22)
 	GameState.add_cores(core_reward)
 	queue_free()

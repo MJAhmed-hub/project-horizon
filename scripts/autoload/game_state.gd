@@ -1,5 +1,5 @@
 extends Node
-## Global persistent campaign state, upgrades, checkpoints, and graphics/control settings.
+## Global persistent campaign state, Amulets, Elixirs, Athra Surge, Map telemetry, and settings.
 
 signal stats_changed
 signal settings_changed
@@ -7,9 +7,21 @@ signal objective_updated(text: String)
 signal mode_changed(mode_name: String)
 signal boss_hud_updated(active: bool, boss_name: String, hp: float, max_hp: float)
 signal dialogue_requested(entries: Array)
+signal combat_callout(text: String, world_pos: Vector3, color: Color)
 
 const SAVE_PATH := "user://savegame.json"
 const SETTINGS_PATH := "user://settings.json"
+
+const AMULETS: Dictionary = {
+	"vipers_edge": {"name": "Viper's Edge", "desc": "+25% melee combo & plunge damage", "slots": 1},
+	"core_magnet": {"name": "Core Magnet", "desc": "Pulls nearby Energy Cores automatically", "slots": 1},
+	"chrono_mirror": {"name": "Chrono Mirror", "desc": "Wider Parry window & +45% Reckoning counter damage", "slots": 1},
+	"surge_dynamo": {"name": "Surge Dynamo", "desc": "+50% faster Athra Surge charge on hits & parries", "slots": 1},
+	"skyward_wing": {"name": "Skyward Wing", "desc": "+1 extra mid-air jump", "slots": 2},
+	"tide_walker": {"name": "Tide Walker", "desc": "+30% swim speed & 40% slower Oxygen drain", "slots": 1},
+	"phoenix_ember": {"name": "Phoenix Ember", "desc": "Survive one fatal blow per Shrine rest with 35% HP", "slots": 2},
+	"blast_amp": {"name": "Blast Amplifier", "desc": "+35% Chakram, Torpedo, and Laser damage", "slots": 1},
+}
 
 const STAGES: Array[Dictionary] = [
 	# Chapter 1: The Lost Island (Land Adventure)
@@ -17,21 +29,21 @@ const STAGES: Array[Dictionary] = [
 		"index": 0, "chapter": 1, "code": "1-1",
 		"title": "Emerald Canopy",
 		"chapter_title": "Chapter 1: The Lost Island",
-		"subtitle": "Jungle ruins, ancient traps & the Horizon Beacon",
+		"subtitle": "Multi-tiered jungle ruins, Wak-Wak shrine, parrying & Shadow Anchor",
 		"mode": "foot", "music": "theme_jungle", "relics": 3,
 	},
 	{
 		"index": 1, "chapter": 1, "code": "1-2",
 		"title": "Sunken Courtyard",
 		"chapter_title": "Chapter 1: The Lost Island",
-		"subtitle": "Temple mechanisms, darts & subterranean chambers",
+		"subtitle": "Vertical temple shafts, pendulum traps, Chakram switches & shortcuts",
 		"mode": "foot", "music": "theme_jungle", "relics": 3,
 	},
 	{
 		"index": 2, "chapter": 1, "code": "1-3",
 		"title": "Canyon Run",
 		"chapter_title": "Chapter 1: The Lost Island",
-		"subtitle": "High-speed Horizon Trailbike escape through collapsing bridges",
+		"subtitle": "High-speed Horizon Trailbike escape across collapsing bridges",
 		"mode": "vehicle_land", "music": "theme_jungle", "relics": 3,
 	},
 	{
@@ -104,7 +116,7 @@ const STAGES: Array[Dictionary] = [
 		"index": 12, "chapter": 4, "code": "4-1",
 		"title": "Obsidian Gate",
 		"chapter_title": "Chapter 4: The Final Secret",
-		"subtitle": "Underground civilization, laser conduits & sentinel mechs",
+		"subtitle": "Underground civilization, Shadow-Anchor puzzles & sentinel mechs",
 		"mode": "foot", "music": "theme_underground", "relics": 3,
 	},
 	{
@@ -118,8 +130,8 @@ const STAGES: Array[Dictionary] = [
 		"index": 14, "chapter": 4, "code": "4-3",
 		"title": "Hall of Echoes",
 		"chapter_title": "Chapter 4: The Final Secret",
-		"subtitle": "Submerged sanctum & ascent through the prime vault",
-		"mode": "diving", "music": "theme_underground", "relics": 3,
+		"subtitle": "Submerged sanctum & vertical prime vault ascent",
+		"mode": "foot", "music": "theme_underground", "relics": 3,
 	},
 	{
 		"index": 15, "chapter": 4, "code": "4-4",
@@ -140,12 +152,17 @@ var relics_collected: Dictionary = {}
 var play_time_seconds: float = 0.0
 var is_gameplay_active: bool = false
 
+var unlocked_amulets: Array = ["vipers_edge", "core_magnet"]
+var equipped_amulets: Array = ["vipers_edge", "core_magnet"]
+
 var upgrades: Dictionary = {
 	"max_hp_level": 0,
 	"weapon_level": 0,
 	"oxygen_level": 0,
 	"vehicle_armor_level": 0,
 	"dash_level": 0,
+	"elixir_level": 0,
+	"amulet_slots_level": 0,
 }
 
 var settings: Dictionary = {
@@ -157,19 +174,27 @@ var settings: Dictionary = {
 	"particles_quality": 1,
 	"glow_enabled": true,
 	"target_fps": 60,
-	"touch_controls_mode": 0, # 0 = Auto, 1 = Always On, 2 = Off
+	"touch_controls_mode": 0,
 	"touch_hud_scale": 1.0,
-	"touch_hud_opacity": 0.82,
+	"touch_hud_opacity": 0.85,
 	"screen_shake": true,
 }
 
-# Live HUD telemetry updated by active player/vehicle
+# Live HUD & Map telemetry
 var player_hp: float = 100.0
 var player_max_hp: float = 100.0
 var player_oxygen: float = 100.0
 var player_max_oxygen: float = 100.0
-var player_energy: float = 100.0
+var player_surge: float = 0.0
+var player_elixirs: int = 2
+var player_max_elixirs: int = 2
+var player_has_shadow: bool = false
+var player_world_pos: Vector3 = Vector3.ZERO
 var active_mode: String = "foot"
+
+var map_markers: Array[Dictionary] = []
+var map_bounds: Vector2 = Vector2(-12.0, 220.0)
+var _hitstop_active: bool = false
 
 
 func _ready() -> void:
@@ -183,6 +208,70 @@ func _process(delta: float) -> void:
 		play_time_seconds += delta
 
 
+func trigger_hitstop(duration: float = 0.055) -> void:
+	if _hitstop_active:
+		return
+	_hitstop_active = true
+	Engine.time_scale = 0.05
+	var t := get_tree().create_timer(duration, true, false, true)
+	await t.timeout
+	Engine.time_scale = 1.0
+	_hitstop_active = false
+
+
+func reset_stage_map(min_x: float, max_x: float) -> void:
+	map_markers.clear()
+	map_bounds = Vector2(min_x, max_x)
+
+
+func add_map_marker(kind: String, pos: Vector3, label: String = "") -> void:
+	map_markers.append({"kind": kind, "pos": pos, "label": label})
+
+
+func has_amulet(id: String) -> bool:
+	return id in equipped_amulets
+
+
+func unlock_amulet(id: String) -> bool:
+	if not AMULETS.has(id) or id in unlocked_amulets:
+		return false
+	unlocked_amulets.append(id)
+	if get_used_amulet_slots() + int(AMULETS[id]["slots"]) <= get_max_amulet_slots():
+		equipped_amulets.append(id)
+	save_game()
+	stats_changed.emit()
+	return true
+
+
+func toggle_amulet(id: String) -> bool:
+	if not (id in unlocked_amulets):
+		return false
+	if id in equipped_amulets:
+		equipped_amulets.erase(id)
+		save_game()
+		stats_changed.emit()
+		return true
+	var need: int = int(AMULETS[id]["slots"])
+	if get_used_amulet_slots() + need > get_max_amulet_slots():
+		return false
+	equipped_amulets.append(id)
+	save_game()
+	stats_changed.emit()
+	return true
+
+
+func get_max_amulet_slots() -> int:
+	return 3 + int(upgrades.get("amulet_slots_level", 0))
+
+
+func get_used_amulet_slots() -> int:
+	var s := 0
+	for id in equipped_amulets:
+		if AMULETS.has(id):
+			s += int(AMULETS[id]["slots"])
+	return s
+
+
 func get_stage_info(idx: int) -> Dictionary:
 	return STAGES[clampi(idx, 0, STAGES.size() - 1)]
 
@@ -192,7 +281,17 @@ func get_max_hp() -> float:
 
 
 func get_weapon_multiplier() -> float:
-	return 1.0 + float(upgrades.get("weapon_level", 0)) * 0.22
+	var base := 1.0 + float(upgrades.get("weapon_level", 0)) * 0.22
+	if has_amulet("vipers_edge"):
+		base *= 1.25
+	return base
+
+
+func get_ranged_multiplier() -> float:
+	var base := 1.0 + float(upgrades.get("weapon_level", 0)) * 0.22
+	if has_amulet("blast_amp"):
+		base *= 1.35
+	return base
 
 
 func get_max_oxygen() -> float:
@@ -200,19 +299,25 @@ func get_max_oxygen() -> float:
 
 
 func get_vehicle_max_hp() -> float:
-	return 130.0 + float(upgrades.get("vehicle_armor_level", 0)) * 30.0
+	return 140.0 + float(upgrades.get("vehicle_armor_level", 0)) * 30.0
+
+
+func get_max_elixirs() -> int:
+	return 2 + int(upgrades.get("elixir_level", 0))
 
 
 func get_dash_cooldown() -> float:
-	return maxf(0.32, 0.78 - float(upgrades.get("dash_level", 0)) * 0.10)
+	return maxf(0.26, 0.65 - float(upgrades.get("dash_level", 0)) * 0.09)
 
 
 func get_upgrade_cost(key: String) -> int:
 	var lvl: int = int(upgrades.get(key, 0))
-	return 25 + lvl * 30
+	return 25 + lvl * 35
 
 
 func get_upgrade_max_level(key: String) -> int:
+	if key in ["elixir_level", "amulet_slots_level"]:
+		return 2
 	if key == "dash_level":
 		return 4
 	return 5
@@ -242,7 +347,20 @@ func collect_relic(stage_idx: int, relic_id: int) -> bool:
 	if relics_collected.has(key):
 		return false
 	relics_collected[key] = true
-	energy_cores += 15
+	energy_cores += 20
+	var total := relics_collected.size()
+	if total == 2:
+		unlock_amulet("chrono_mirror")
+	elif total == 5:
+		unlock_amulet("surge_dynamo")
+	elif total == 8:
+		unlock_amulet("tide_walker")
+	elif total == 12:
+		unlock_amulet("skyward_wing")
+	elif total == 16:
+		unlock_amulet("blast_amp")
+	elif total == 20:
+		unlock_amulet("phoenix_ember")
 	save_game()
 	stats_changed.emit()
 	return true
@@ -269,12 +387,16 @@ func start_new_campaign() -> void:
 	energy_cores = 0
 	relics_collected = {}
 	play_time_seconds = 0.0
+	unlocked_amulets = ["vipers_edge", "core_magnet"]
+	equipped_amulets = ["vipers_edge", "core_magnet"]
 	upgrades = {
 		"max_hp_level": 0,
 		"weapon_level": 0,
 		"oxygen_level": 0,
 		"vehicle_armor_level": 0,
 		"dash_level": 0,
+		"elixir_level": 0,
+		"amulet_slots_level": 0,
 	}
 	save_game()
 
@@ -282,6 +404,12 @@ func start_new_campaign() -> void:
 func complete_current_stage() -> void:
 	has_checkpoint = false
 	checkpoint_pos = Vector3.ZERO
+	if current_stage_index == 3:
+		unlock_amulet("tide_walker")
+	elif current_stage_index == 7:
+		unlock_amulet("skyward_wing")
+	elif current_stage_index == 11:
+		unlock_amulet("phoenix_ember")
 	if current_stage_index + 1 < STAGES.size():
 		current_stage_index += 1
 		unlocked_stage_index = maxi(unlocked_stage_index, current_stage_index)
@@ -297,12 +425,16 @@ func set_checkpoint(pos: Vector3) -> void:
 	save_game()
 
 
-func update_player_telemetry(hp: float, max_hp: float, o2: float, max_o2: float, energy: float, mode: String) -> void:
+func update_player_telemetry(hp: float, max_hp: float, o2: float, max_o2: float, surge: float, elixirs: int, max_elixirs: int, shadow_active: bool, pos: Vector3, mode: String) -> void:
 	player_hp = hp
 	player_max_hp = max_hp
 	player_oxygen = o2
 	player_max_oxygen = max_o2
-	player_energy = energy
+	player_surge = surge
+	player_elixirs = elixirs
+	player_max_elixirs = max_elixirs
+	player_has_shadow = shadow_active
+	player_world_pos = pos
 	if active_mode != mode:
 		active_mode = mode
 		mode_changed.emit(mode)
@@ -319,6 +451,8 @@ func save_game() -> void:
 		"energy_cores": energy_cores,
 		"relics_collected": relics_collected,
 		"play_time_seconds": play_time_seconds,
+		"unlocked_amulets": unlocked_amulets,
+		"equipped_amulets": equipped_amulets,
 		"upgrades": upgrades,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -348,6 +482,12 @@ func load_save() -> void:
 	if typeof(rel) == TYPE_DICTIONARY:
 		relics_collected = rel
 	play_time_seconds = float(d.get("play_time_seconds", 0.0))
+	var ua: Variant = d.get("unlocked_amulets", unlocked_amulets)
+	if typeof(ua) == TYPE_ARRAY:
+		unlocked_amulets = ua
+	var ea: Variant = d.get("equipped_amulets", equipped_amulets)
+	if typeof(ea) == TYPE_ARRAY:
+		equipped_amulets = ea
 	var upg: Variant = d.get("upgrades", {})
 	if typeof(upg) == TYPE_DICTIONARY:
 		for k in upgrades.keys():

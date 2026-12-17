@@ -31,8 +31,8 @@ static func _build_1_1(lb: LevelBuilder) -> Dictionary:
 	lb.add_wall(-9, -2, 16)
 	lb.add_story_trigger(Vector3(3, 2, 0), Vector3(4, 6, 2), [
 		{"speaker": "KAI (EXPLORER)", "text": "Signal traced to this uncharted island. These ruins predate every known civilization."},
-		{"speaker": "ARIA (COMMS)", "text": "Careful, Kai. Ancient defense drones are waking up. Use Jump, Dash, Blade, and Pulse Blaster!"}
-	], "Explore the Lost Island and reach the Ancient Beacon")
+		{"speaker": "ARIA (COMMS)", "text": "Watch for Golden Glints! Tap PARRY right before an enemy strikes to trigger a Reckoning Counter & build Horizon Surge. Throw your Chakram to hit distant switches!"}
+	], "Master Parry, Chakram & Shadow Anchor through the Lost Island")
 
 	lb.add_core_arc(12, 1.8, 4)
 	lb.add_platform(18, 3.0, 5.0)
@@ -40,10 +40,11 @@ static func _build_1_1(lb: LevelBuilder) -> Dictionary:
 	lb.add_enemy("temple_guard", Vector3(28, 1.2, 0), 5.0)
 	lb.add_enemy("jungle_drone", Vector3(36, 4.5, 0), 4.0)
 
-	# Zone 2: Ravine crossings & Moving Ruins
+	# Zone 2: Ravine crossings & Pendulum Blade Corridor
 	lb.add_moving_platform(Vector3(46, 1.2, 0), Vector3(4.2, 0.7, 2.6), Vector3(6.5, 0, 0), 1.4)
 	lb.add_floor_segment(56, 98, 1.0)
 	lb.add_checkpoint(Vector3(58, 2.0, 0))
+	lb.add_pendulum(Vector3(70, 8.5, 0), 6.0, 2.4, 54.0)
 	lb.add_hazard("spikes", Vector3(68, 1.35, 0), Vector3(4.0, 0.7, 2.0), 20.0)
 	lb.add_platform(68, 4.0, 4.5)
 	lb.add_core_arc(66, 5.2, 3)
@@ -51,14 +52,14 @@ static func _build_1_1(lb: LevelBuilder) -> Dictionary:
 	lb.add_enemy("jungle_drone", Vector3(90, 5.2, 0), 5.0)
 	lb.add_collectible("medkit", Vector3(95, 2.2, 0))
 
-	# Zone 3: Vertical Temple Ascent & Switch Gate Puzzle
+	# Zone 3: Vertical Wall-Jump Chimney & Chakram Switch Gate
 	lb.add_floor_segment(102, 152, 0.0)
-	lb.add_platform(108, 3.2, 5.0)
-	lb.add_platform(116, 6.0, 5.5)
-	lb.add_platform(108, 8.8, 4.5)
-	lb.add_collectible("relic", Vector3(108, 10.2, 0), 1)
-	lb.add_puzzle_gate("gate_1_1", Vector3(144, 3.0, 0), Vector3(1.2, 6.0, 3.0), Vector3(128, 6.8, 0))
-	lb.add_platform(128, 5.8, 6.0)
+	lb.add_wall(105, 3.5, 13.5, 1.6)
+	lb.add_wall(113, 0.0, 12.0, 1.6)
+	lb.add_platform(109, 11.2, 4.5)
+	lb.add_collectible("relic", Vector3(109, 12.5, 0), 1)
+	lb.add_puzzle_gate("gate_1_1", Vector3(144, 3.0, 0), Vector3(1.2, 6.0, 3.0), Vector3(132, 7.6, 0))
+	lb.add_platform(128, 5.4, 5.0)
 	lb.add_enemy("temple_guard", Vector3(132, 1.2, 0), 5.0)
 	lb.add_checkpoint(Vector3(148, 1.0, 0))
 
@@ -109,6 +110,7 @@ static func _build_1_2(lb: LevelBuilder) -> Dictionary:
 	# Final Courtyard Stretch
 	lb.add_checkpoint(Vector3(148, 1.0, 0))
 	lb.add_floor_segment(145, 210, 0.0, 6.0, true)
+	lb.add_pendulum(Vector3(160, 8.0, 0), 6.2, 2.6, 52.0)
 	lb.add_hazard("spikes", Vector3(160, 0.35, 0), Vector3(4.5, 0.7, 2.0))
 	lb.add_platform(160, 3.5, 4.5)
 	lb.add_puzzle_gate("gate_1_2b", Vector3(194, 3.0, 0), Vector3(1.2, 6.0, 3.0), Vector3(176, 6.5, 0))

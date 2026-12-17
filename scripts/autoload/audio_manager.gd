@@ -4,7 +4,9 @@ extends Node
 const SFX_NAMES := [
 	"jump", "double_jump", "dash", "slash", "shoot", "torpedo", "sonar",
 	"hit", "hurt", "explosion", "pickup_core", "pickup_relic", "pickup_o2",
-	"checkpoint", "switch", "boss_roar", "ui_click", "victory"
+	"checkpoint", "switch", "boss_roar", "ui_click", "victory",
+	"parry_clang", "enemy_glint", "surge_burst", "heal_chime", "shadow_warp",
+	"combo_finisher", "heavy_slam"
 ]
 
 var _sfx_cache: Dictionary = {}
