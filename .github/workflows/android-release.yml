@@ -1,9 +1,8 @@
 name: Build and publish Android APK
 
 on:
-  push:
-    tags:
-      - "v*"
+  release:
+    types: [published]
 
 permissions:
   contents: write
@@ -39,8 +38,8 @@ jobs:
       - name: Publish APK on GitHub Releases
         uses: softprops/action-gh-release@v3
         with:
-          name: Project Horizon ${{ github.ref_name }}
-          tag_name: ${{ github.ref_name }}
+          name: Project Horizon ${{ github.event.release.tag_name }}
+          tag_name: ${{ github.event.release.tag_name }}
           prerelease: true
           generate_release_notes: true
           files: build/android/project-horizon.apk
