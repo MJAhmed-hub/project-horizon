@@ -59,30 +59,43 @@ func _build_3d_backdrop() -> void:
 	add_child(_showcase)
 
 	var stone := MeshFactory.get_textured_mat("jungle_stone")
+	var moss := MeshFactory.get_textured_mat("moss_ground")
 	var tech := MeshFactory.get_textured_mat("obsidian_tech")
 	var glow := MeshFactory.get_solid_mat(Color(0.25, 0.92, 1.0), 0.2, 0.15, Color(0.25, 0.92, 1.0), 3.0)
 	var gold := MeshFactory.get_solid_mat(Color(1.0, 0.78, 0.25), 0.4, 0.2, Color(1.0, 0.72, 0.2), 2.4)
 
-	_showcase.add_child(MeshFactory.make_cylinder(2.4, 3.0, 1.2, stone, Vector3(0, -0.6, 0)))
-	_showcase.add_child(MeshFactory.make_cylinder(1.4, 1.7, 0.6, tech, Vector3(0, 0.3, 0)))
-	_core_orb = MeshFactory.make_sphere(0.82, glow, Vector3(0, 1.8, 0))
+	# Carved mossy ruin pedestal + stone arch + Explorer hero silhouette
+	_showcase.add_child(MeshFactory.make_cylinder(2.6, 3.2, 1.2, moss, Vector3(0, -0.8, 0)))
+	_showcase.add_child(MeshFactory.make_stone_arch(Vector3(0, -0.2, -1.8), 4.2, 4.6, stone))
+	_showcase.add_child(MeshFactory.make_cylinder(1.3, 1.6, 0.55, tech, Vector3(0, 0.15, 0)))
+	_core_orb = MeshFactory.make_sphere(0.76, glow, Vector3(0, 1.8, 0))
 	_showcase.add_child(_core_orb)
-	_showcase.add_child(MeshFactory.make_box(Vector3(2.8, 0.16, 2.8), gold, Vector3(0, 1.8, 0), Vector3(28, 0, 28)))
+	_showcase.add_child(MeshFactory.make_box(Vector3(2.8, 0.14, 2.8), gold, Vector3(0, 1.8, 0), Vector3(28, 0, 28)))
 
-	# Mini explorer & vehicle silhouettes orbiting the pedestal
+	var hero := MeshFactory.build_explorer_rig()
+	hero.position = Vector3(-0.2, 5.4, -1.6)
+	hero.scale = Vector3(1.15, 1.15, 1.15)
+	_showcase.add_child(hero)
+
+	# Volumetric god-rays & monstera leaves framing the diorama (Image 1)
+	add_child(MeshFactory.make_godray_quad(Vector2(6.5, 16.0), Vector3(2.6, 4.2, -1.5), -24.0, Color(1.0, 0.92, 0.62, 0.24)))
+	add_child(MeshFactory.make_foliage_quad("foliage_monstera", Vector2(4.4, 4.4), Vector3(6.0, 4.8, 1.8), Vector3(0, 0, 18), Color(0.72, 0.92, 0.48), 0.18))
+	add_child(MeshFactory.make_foliage_quad("prop_crystals", Vector2(2.2, 2.2), Vector3(1.8, 0.2, 1.2), Vector3.ZERO, Color(0.35, 1.0, 0.78), 0.0, 2.0))
+
+	# Vehicles orbiting the pedestal
 	var bike := MeshFactory.build_trailbike_rig()
-	bike.position = Vector3(-3.0, 0.2, 2.0)
+	bike.position = Vector3(-2.9, 0.1, 2.0)
 	bike.scale = Vector3(0.75, 0.75, 0.75)
 	_showcase.add_child(bike)
 
 	var sub := MeshFactory.build_submarine_rig()
-	sub.position = Vector3(3.0, 1.2, -1.8)
-	sub.scale = Vector3(0.75, 0.75, 0.75)
+	sub.position = Vector3(3.1, 1.2, -1.4)
+	sub.scale = Vector3(0.78, 0.78, 0.78)
 	_showcase.add_child(sub)
 
 	var jet := MeshFactory.build_aircraft_rig()
-	jet.position = Vector3(0.5, 3.8, -2.5)
-	jet.scale = Vector3(0.72, 0.72, 0.72)
+	jet.position = Vector3(0.6, 3.9, -2.5)
+	jet.scale = Vector3(0.76, 0.76, 0.76)
 	_showcase.add_child(jet)
 
 

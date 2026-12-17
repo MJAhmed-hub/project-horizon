@@ -671,7 +671,9 @@ func _on_plunge_landed() -> void:
 func _set_blade_visible(vis: bool) -> void:
 	if _active_rig == null:
 		return
-	var arm := _active_rig.get_node_or_null("WeaponArm")
+	var arm := _active_rig.get_node_or_null("BodyPivot/WeaponArm")
+	if arm == null:
+		arm = _active_rig.get_node_or_null("WeaponArm")
 	if arm:
 		var blade := arm.get_node_or_null("EnergyBlade")
 		if blade:
@@ -742,12 +744,66 @@ func _update_visuals(delta: float, mv: Vector2) -> void:
 			prop.rotation.x += delta * 18.0
 		_active_rig.rotation_degrees.z = lerpf(_active_rig.rotation_degrees.z, clampf(velocity.y * 2.0, -22.0, 22.0), delta * 8.0)
 	else:
-		var leg_l := _active_rig.get_node_or_null("LegL")
-		var leg_r := _active_rig.get_node_or_null("LegR")
-		if leg_l and leg_r:
-			var swing := sin(_anim_t * 15.0) * 0.58 if absf(mv.x) > 0.2 and is_on_floor() else 0.0
-			leg_l.rotation.z = swing
-			leg_r.rotation.z = -swing
+		var body_pivot := _active_rig.get_node_or_null("BodyPivot")
+		var hip_l := _active_rig.get_node_or_null("BodyPivot/HipL")
+		var hip_r := _active_rig.get_node_or_null("BodyPivot/HipR")
+		var knee_l := _active_rig.get_node_or_null("BodyPivot/HipL/KneeL")
+		var knee_r := _active_rig.get_node_or_null("BodyPivot/HipR/KneeR")
+		var arm_l := _active_rig.get_node_or_null("BodyPivot/ArmL")
+		var arm_w := _active_rig.get_node_or_null("BodyPivot/WeaponArm")
+		var cape_top := _active_rig.get_node_or_null("BodyPivot/CapeTop")
+		var cape_tip := _active_rig.get_node_or_null("BodyPivot/CapeTop/CapeTip")
+
+		if body_pivot:
+			if mode == "diving":
+				body_pivot.rotation_degrees.z = lerpf(body_pivot.rotation_degrees.z, -58.0 + clampf(velocity.y * 3.0, -25.0, 25.0), delta * 8.0)
+			elif _is_plunging:
+				body_pivot.rotation_degrees.z = lerpf(body_pivot.rotation_degrees.z, -35.0, delta * 14.0)
+			else:
+				var lean := -clampf(absf(velocity.x) * 1.6, 0.0, 18.0)
+				body_pivot.rotation_degrees.z = lerpf(body_pivot.rotation_degrees.z, lean, delta * 12.0)
+
+		if hip_l and hip_r and knee_l and knee_r:
+			if mode == "diving":
+				var kick := sin(_anim_t * 10.0) * 0.45
+				hip_l.rotation.z = -0.3 + kick
+				hip_r.rotation.z = -0.3 - kick
+				knee_l.rotation.z = -0.2
+				knee_r.rotation.z = -0.2
+			elif not is_on_floor():
+				hip_l.rotation.z = lerpf(hip_l.rotation.z, 0.55, delta * 12.0)
+				hip_r.rotation.z = lerpf(hip_r.rotation.z, -0.35, delta * 12.0)
+				knee_l.rotation.z = lerpf(knee_l.rotation.z, -0.85, delta * 12.0)
+				knee_r.rotation.z = lerpf(knee_r.rotation.z, -0.45, delta * 12.0)
+			elif absf(velocity.x) > 0.8:
+				var ph := _anim_t * 14.0
+				hip_l.rotation.z = sin(ph) * 0.72
+				hip_r.rotation.z = -sin(ph) * 0.72
+				knee_l.rotation.z = minf(0.0, -cos(ph) * 0.65)
+				knee_r.rotation.z = minf(0.0, cos(ph) * 0.65)
+			else:
+				hip_l.rotation.z = lerpf(hip_l.rotation.z, 0.08, delta * 10.0)
+				hip_r.rotation.z = lerpf(hip_r.rotation.z, -0.08, delta * 10.0)
+				knee_l.rotation.z = lerpf(knee_l.rotation.z, 0.0, delta * 10.0)
+				knee_r.rotation.z = lerpf(knee_r.rotation.z, 0.0, delta * 10.0)
+
+		if arm_l and arm_w:
+			if _parry_window > 0.0:
+				arm_w.rotation.z = lerpf(arm_w.rotation.z, 1.35, delta * 22.0)
+			elif _attack_timer > 0.0:
+				var swing_dir := -1.2 if _combo_step == 2 else 1.5
+				arm_w.rotation.z = lerpf(arm_w.rotation.z, swing_dir, delta * 26.0)
+			elif absf(velocity.x) > 0.8 and is_on_floor():
+				arm_l.rotation.z = -sin(_anim_t * 14.0) * 0.55
+				arm_w.rotation.z = lerpf(arm_w.rotation.z, -0.35 + sin(_anim_t * 14.0) * 0.25, delta * 12.0)
+			else:
+				arm_l.rotation.z = lerpf(arm_l.rotation.z, sin(_anim_t * 2.5) * 0.06, delta * 8.0)
+				arm_w.rotation.z = lerpf(arm_w.rotation.z, sin(_anim_t * 2.5) * 0.08, delta * 8.0)
+
+		if cape_top and cape_tip:
+			var speed_billow := clampf(absf(velocity.x) * 0.045, 0.0, 0.65)
+			cape_top.rotation.z = -0.18 - speed_billow + sin(_anim_t * 6.5) * 0.12
+			cape_tip.rotation.z = -0.15 - speed_billow * 0.6 + cos(_anim_t * 8.0) * 0.18
 
 
 func _update_camera(delta: float) -> void:

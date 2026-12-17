@@ -41,42 +41,53 @@ func setup(p_type: String, center: Vector3) -> void:
 			boss_title = "STONE COLOSSUS — Sun Temple Guardian"
 			max_hp = 540.0
 			box.size = Vector3(2.8, 3.8, 2.0)
-			var stone := MeshFactory.get_textured_mat("jungle_stone", Color(0.85, 0.85, 0.8))
+			var stone := MeshFactory.get_textured_mat("jungle_stone", Color(0.88, 0.88, 0.82))
 			var gold := MeshFactory.get_textured_mat("temple_gold")
-			var core := MeshFactory.get_solid_mat(Color(1.0, 0.45, 0.1), 0.2, 0.2, Color(1.0, 0.4, 0.1), 3.0)
-			_visual.add_child(MeshFactory.make_box(Vector3(2.4, 2.8, 1.6), stone, Vector3(0, 0.2, 0)))
-			_visual.add_child(MeshFactory.make_box(Vector3(1.4, 1.1, 1.2), gold, Vector3(0, 2.0, 0)))
-			_visual.add_child(MeshFactory.make_sphere(0.55, core, Vector3(-0.9, 0.5, 0)))
-			_visual.add_child(MeshFactory.make_box(Vector3(0.9, 2.2, 0.8), stone, Vector3(-1.6, 0.1, 0)))
-			_visual.add_child(MeshFactory.make_box(Vector3(0.9, 2.2, 0.8), stone, Vector3(1.6, 0.1, 0)))
+			var core := MeshFactory.get_solid_mat(Color(1.0, 0.45, 0.1), 0.2, 0.2, Color(1.0, 0.4, 0.1), 3.4)
+			_visual.add_child(MeshFactory.make_cylinder(1.25, 0.95, 2.6, stone, Vector3(0, 0.3, 0)))
+			_visual.add_child(MeshFactory.make_box(Vector3(3.4, 0.85, 1.4), gold, Vector3(0, 1.2, 0)))
+			_visual.add_child(MeshFactory.make_sphere(0.65, gold, Vector3(0, 2.25, 0)))
+			_visual.add_child(MeshFactory.make_box(Vector3(0.75, 0.16, 0.65), core, Vector3(-0.45, 2.28, 0)))
+			_visual.add_child(MeshFactory.make_sphere(0.55, core, Vector3(-0.92, 0.55, 0)))
+			_visual.add_child(MeshFactory.make_capsule(0.45, 1.85, stone, Vector3(-1.85, 0.2, 0.4)))
+			_visual.add_child(MeshFactory.make_capsule(0.45, 1.85, stone, Vector3(1.85, 0.2, -0.4)))
 		"leviathan_kraken":
 			boss_title = "LEVIATHAN KRAKEN — Abyssal Sovereign"
 			max_hp = 640.0
 			box.size = Vector3(3.4, 3.2, 2.0)
-			var hull := MeshFactory.get_solid_mat(Color(0.22, 0.10, 0.34), 0.35, 0.45)
-			var bio := MeshFactory.get_solid_mat(Color(0.2, 0.95, 0.85), 0.1, 0.2, Color(0.2, 0.95, 0.85), 2.8)
-			_visual.add_child(MeshFactory.make_sphere(1.5, hull, Vector3(0, 0.4, 0), Vector3(1.2, 1.0, 0.9)))
-			_visual.add_child(MeshFactory.make_sphere(0.45, bio, Vector3(-1.1, 0.3, 0.4)))
-			for t_i in range(4):
-				_visual.add_child(MeshFactory.make_cylinder(0.24, 0.10, 2.4, hull, Vector3(-0.8 + t_i * 0.55, -1.3, 0), Vector3(0, 0, -15 + t_i * 10)))
+			var hull := MeshFactory.get_solid_mat(Color(0.20, 0.10, 0.36), 0.35, 0.42)
+			var crest := MeshFactory.get_textured_mat("ocean_coral", Color(0.8, 0.4, 0.9))
+			var bio := MeshFactory.get_solid_mat(Color(0.2, 0.95, 0.85), 0.1, 0.2, Color(0.2, 0.95, 0.85), 3.2)
+			_visual.add_child(MeshFactory.make_sphere(1.5, hull, Vector3(0, 0.55, 0), Vector3(1.25, 1.05, 0.92)))
+			_visual.add_child(MeshFactory.make_cylinder(0.2, 1.1, 1.6, crest, Vector3(0.3, 1.75, 0), Vector3(0, 0, -18)))
+			_visual.add_child(MeshFactory.make_sphere(0.38, bio, Vector3(-1.15, 0.45, 0.42)))
+			_visual.add_child(MeshFactory.make_sphere(0.38, bio, Vector3(-1.15, 0.45, -0.42)))
+			for t_i in range(6):
+				var off_x := -1.1 + float(t_i) * 0.44
+				_visual.add_child(MeshFactory.make_capsule(0.18, 2.4, hull, Vector3(off_x, -1.25, sin(t_i) * 0.35), Vector3(0, 0, -22 + t_i * 9)))
 		"sky_dreadnought":
 			boss_title = "SKY DREADNOUGHT — Storm Armada Flagship"
 			max_hp = 740.0
 			box.size = Vector3(4.6, 2.4, 2.2)
-			var steel := MeshFactory.get_textured_mat("sky_metal", Color(0.65, 0.72, 0.82), Vector3(2, 2, 2), 0.4, 0.7)
-			var reactor := MeshFactory.get_solid_mat(Color(1.0, 0.25, 0.25), 0.1, 0.2, Color(1.0, 0.25, 0.25), 3.2)
-			_visual.add_child(MeshFactory.make_box(Vector3(4.4, 1.5, 1.8), steel))
-			_visual.add_child(MeshFactory.make_box(Vector3(1.8, 0.9, 1.2), steel, Vector3(0.4, 1.1, 0)))
-			_visual.add_child(MeshFactory.make_sphere(0.55, reactor, Vector3(-1.8, 0, 0)))
+			var steel := MeshFactory.get_textured_mat("sky_metal", Color(0.68, 0.75, 0.85), Vector3(2, 2, 2), 0.38, 0.72)
+			var crimson := MeshFactory.get_solid_mat(Color(0.75, 0.16, 0.16), 0.55, 0.3)
+			var reactor := MeshFactory.get_solid_mat(Color(1.0, 0.25, 0.25), 0.1, 0.2, Color(1.0, 0.25, 0.25), 3.6)
+			_visual.add_child(MeshFactory.make_capsule(0.85, 3.8, steel, Vector3.ZERO, Vector3(0, 0, 90)))
+			_visual.add_child(MeshFactory.make_box(Vector3(1.8, 0.95, 1.3), crimson, Vector3(0.4, 1.05, 0)))
+			_visual.add_child(MeshFactory.make_box(Vector3(1.6, 0.12, 3.2), steel, Vector3(-0.4, 0.1, 0)))
+			_visual.add_child(MeshFactory.make_sphere(0.55, reactor, Vector3(-1.9, 0, 0)))
 		"archon_core":
 			boss_title = "ARCHON WARDEN — Heart of the Horizon"
 			max_hp = 920.0
 			box.size = Vector3(2.8, 3.6, 2.0)
 			var obs := MeshFactory.get_textured_mat("obsidian_tech")
-			var plasma := MeshFactory.get_solid_mat(Color(0.95, 0.25, 0.85), 0.2, 0.15, Color(0.95, 0.25, 0.85), 3.5)
-			_visual.add_child(MeshFactory.make_sphere(1.25, obs, Vector3(0, 0.2, 0)))
-			_visual.add_child(MeshFactory.make_box(Vector3(2.8, 0.35, 2.8), plasma, Vector3(0, 0.2, 0), Vector3(25, 0, 25)))
-			_visual.add_child(MeshFactory.make_sphere(0.55, plasma, Vector3(0, 0.2, 0)))
+			var gold_a := MeshFactory.get_textured_mat("temple_gold")
+			var plasma := MeshFactory.get_solid_mat(Color(0.95, 0.25, 0.85), 0.2, 0.15, Color(0.95, 0.25, 0.85), 3.8)
+			_visual.add_child(MeshFactory.make_capsule(0.62, 1.8, obs, Vector3(0, 0.2, 0)))
+			_visual.add_child(MeshFactory.make_sphere(0.45, gold_a, Vector3(0, 1.45, 0)))
+			_visual.add_child(MeshFactory.make_box(Vector3(3.2, 0.22, 3.2), plasma, Vector3(0, 0.2, 0), Vector3(28, 0, 28)))
+			_visual.add_child(MeshFactory.make_box(Vector3(2.6, 0.22, 2.6), gold_a, Vector3(0, 0.2, 0), Vector3(-28, 35, 0)))
+			_visual.add_child(MeshFactory.make_sphere(0.52, plasma, Vector3(0, 0.2, 0)))
 
 	hp = max_hp
 	col.shape = box

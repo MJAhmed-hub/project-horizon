@@ -45,20 +45,32 @@ func setup(p_type: String, p_patrol: float = 5.5) -> void:
 			contact_damage = 18.0
 			core_reward = 12
 			box.size = Vector3(0.95, 1.65, 0.9)
-			var body_mat := MeshFactory.get_solid_mat(Color(0.45, 0.25, 0.16), 0.35, 0.6)
-			var eye_mat := MeshFactory.get_solid_mat(Color(1.0, 0.35, 0.1), 0.1, 0.2, Color(1.0, 0.35, 0.1), 2.5)
-			_visual.add_child(MeshFactory.make_box(Vector3(0.7, 1.2, 0.55), body_mat))
-			_visual.add_child(MeshFactory.make_box(Vector3(0.45, 0.38, 0.45), body_mat, Vector3(0, 0.78, 0)))
-			_visual.add_child(MeshFactory.make_box(Vector3(0.32, 0.10, 0.32), eye_mat, Vector3(-0.14, 0.80, 0)))
+			var armor_mat := MeshFactory.get_solid_mat(Color(0.38, 0.22, 0.14), 0.55, 0.42)
+			var gold_mat := MeshFactory.get_solid_mat(Color(0.84, 0.62, 0.20), 0.8, 0.28)
+			var crimson := MeshFactory.get_solid_mat(Color(0.75, 0.15, 0.14), 0.15, 0.65)
+			var eye_mat := MeshFactory.get_solid_mat(Color(1.0, 0.35, 0.1), 0.1, 0.2, Color(1.0, 0.35, 0.1), 2.8)
+			_visual.add_child(MeshFactory.make_capsule(0.28, 0.82, armor_mat, Vector3(0, 0.1, 0)))
+			_visual.add_child(MeshFactory.make_box(Vector3(0.30, 0.42, 0.42), crimson, Vector3(0, -0.25, 0)))
+			_visual.add_child(MeshFactory.make_sphere(0.22, gold_mat, Vector3(0, 0.72, 0)))
+			_visual.add_child(MeshFactory.make_cylinder(0.03, 0.08, 0.32, gold_mat, Vector3(0, 0.92, 0.18), Vector3(18, 0, 0)))
+			_visual.add_child(MeshFactory.make_cylinder(0.03, 0.08, 0.32, gold_mat, Vector3(0, 0.92, -0.18), Vector3(-18, 0, 0)))
+			_visual.add_child(MeshFactory.make_box(Vector3(0.18, 0.07, 0.26), eye_mat, Vector3(-0.18, 0.74, 0)))
+			_visual.add_child(MeshFactory.make_capsule(0.11, 0.48, armor_mat, Vector3(-0.08, -0.52, 0.14)))
+			_visual.add_child(MeshFactory.make_capsule(0.11, 0.48, armor_mat, Vector3(0.08, -0.52, -0.14)))
+			_visual.add_child(MeshFactory.make_cylinder(0.04, 0.04, 1.55, gold_mat, Vector3(-0.35, 0.18, 0.28), Vector3(0, 0, 52)))
+			_visual.add_child(MeshFactory.make_sphere(0.12, eye_mat, Vector3(-0.92, 0.62, 0.28)))
 		"jungle_drone":
 			hp = 42.0
 			speed = 4.6
 			contact_damage = 14.0
 			core_reward = 11
 			box.size = Vector3(1.0, 0.9, 0.9)
-			var hull := MeshFactory.get_solid_mat(Color(0.24, 0.34, 0.28), 0.65, 0.35)
-			var eye := MeshFactory.get_solid_mat(Color(1.0, 0.25, 0.2), 0.1, 0.2, Color(1.0, 0.2, 0.15), 2.8)
-			_visual.add_child(MeshFactory.make_sphere(0.48, hull))
+			var hull := MeshFactory.get_textured_mat("jungle_stone")
+			var gold := MeshFactory.get_solid_mat(Color(0.86, 0.66, 0.24), 0.75, 0.3)
+			var eye := MeshFactory.get_solid_mat(Color(1.0, 0.25, 0.2), 0.1, 0.2, Color(1.0, 0.2, 0.15), 3.0)
+			_visual.add_child(MeshFactory.make_sphere(0.42, hull))
+			_visual.add_child(MeshFactory.make_box(Vector3(1.05, 0.12, 0.26), gold, Vector3(0, 0.38, 0)))
+			_visual.add_child(MeshFactory.make_box(Vector3(0.26, 0.12, 1.05), gold, Vector3(0, 0.38, 0)))
 			_visual.add_child(MeshFactory.make_sphere(0.18, eye, Vector3(-0.38, 0, 0)))
 		"sea_jelly":
 			hp = 38.0
@@ -66,55 +78,62 @@ func setup(p_type: String, p_patrol: float = 5.5) -> void:
 			contact_damage = 18.0
 			core_reward = 10
 			box.size = Vector3(1.0, 1.2, 0.9)
-			var cap_mat := MeshFactory.get_solid_mat(Color(0.3, 0.85, 1.0, 0.85), 0.1, 0.2, Color(0.3, 0.85, 1.0), 2.2, true)
-			_visual.add_child(MeshFactory.make_sphere(0.52, cap_mat, Vector3(0, 0.2, 0), Vector3(1.0, 0.75, 1.0)))
-			_visual.add_child(MeshFactory.make_cylinder(0.06, 0.06, 0.75, cap_mat, Vector3(-0.18, -0.35, 0)))
-			_visual.add_child(MeshFactory.make_cylinder(0.06, 0.06, 0.75, cap_mat, Vector3(0.18, -0.35, 0)))
+			var cap_mat := MeshFactory.get_solid_mat(Color(0.32, 0.85, 1.0, 0.72), 0.1, 0.15, Color(0.25, 0.88, 1.0), 2.4, true)
+			var core_j := MeshFactory.get_solid_mat(Color(0.95, 0.45, 0.95), 0.1, 0.2, Color(0.95, 0.45, 0.95), 3.2)
+			_visual.add_child(MeshFactory.make_sphere(0.54, cap_mat, Vector3(0, 0.25, 0), Vector3(1.05, 0.72, 1.05)))
+			_visual.add_child(MeshFactory.make_sphere(0.22, core_j, Vector3(0, 0.22, 0)))
+			for ti in range(4):
+				var ox := -0.24 + float(ti) * 0.16
+				_visual.add_child(MeshFactory.make_capsule(0.045, 0.78, cap_mat, Vector3(ox, -0.35, 0)))
 		"abyss_shark":
 			hp = 74.0
 			speed = 6.2
 			contact_damage = 22.0
 			core_reward = 15
 			box.size = Vector3(1.8, 0.85, 0.9)
-			var skin := MeshFactory.get_solid_mat(Color(0.16, 0.24, 0.36), 0.3, 0.5)
-			var fin := MeshFactory.get_solid_mat(Color(0.95, 0.3, 0.2), 0.1, 0.2, Color(0.95, 0.25, 0.2), 2.2)
-			_visual.add_child(MeshFactory.make_sphere(0.52, skin, Vector3.ZERO, Vector3(1.9, 0.75, 0.75)))
-			_visual.add_child(MeshFactory.make_box(Vector3(0.45, 0.45, 0.12), skin, Vector3(0, 0.5, 0), Vector3(0, 0, -25)))
-			_visual.add_child(MeshFactory.make_sphere(0.14, fin, Vector3(-0.7, 0.1, 0)))
+			var skin := MeshFactory.get_solid_mat(Color(0.14, 0.22, 0.34), 0.35, 0.42)
+			var belly := MeshFactory.get_solid_mat(Color(0.45, 0.60, 0.72), 0.2, 0.5)
+			var fin := MeshFactory.get_solid_mat(Color(0.25, 0.92, 1.0), 0.1, 0.2, Color(0.25, 0.92, 1.0), 2.6)
+			_visual.add_child(MeshFactory.make_capsule(0.36, 1.35, skin, Vector3.ZERO, Vector3(0, 0, 90)))
+			_visual.add_child(MeshFactory.make_capsule(0.28, 1.10, belly, Vector3(0, -0.10, 0), Vector3(0, 0, 90)))
+			_visual.add_child(MeshFactory.make_box(Vector3(0.42, 0.52, 0.10), skin, Vector3(0.08, 0.48, 0), Vector3(0, 0, -28)))
+			_visual.add_child(MeshFactory.make_box(Vector3(0.45, 0.65, 0.10), skin, Vector3(0.95, 0.05, 0), Vector3(0, 0, 22)))
+			_visual.add_child(MeshFactory.make_sphere(0.10, fin, Vector3(-0.65, 0.12, 0.22)))
 		"sky_interceptor":
 			hp = 50.0
 			speed = 6.6
 			contact_damage = 18.0
 			core_reward = 14
 			box.size = Vector3(1.5, 0.8, 0.9)
-			var jet := MeshFactory.get_solid_mat(Color(0.35, 0.22, 0.38), 0.7, 0.3)
-			var core := MeshFactory.get_solid_mat(Color(1.0, 0.35, 0.2), 0.1, 0.2, Color(1.0, 0.35, 0.2), 2.8)
-			_visual.add_child(MeshFactory.make_box(Vector3(1.4, 0.36, 0.45), jet))
-			_visual.add_child(MeshFactory.make_box(Vector3(0.5, 0.10, 1.5), jet))
-			_visual.add_child(MeshFactory.make_sphere(0.18, core, Vector3(-0.68, 0, 0)))
+			var jet := MeshFactory.get_solid_mat(Color(0.28, 0.18, 0.34), 0.72, 0.25)
+			var core := MeshFactory.get_solid_mat(Color(1.0, 0.35, 0.2), 0.1, 0.2, Color(1.0, 0.35, 0.2), 3.0)
+			_visual.add_child(MeshFactory.make_capsule(0.22, 1.35, jet, Vector3.ZERO, Vector3(0, 0, 90)))
+			_visual.add_child(MeshFactory.make_box(Vector3(0.55, 0.08, 1.75), jet))
+			_visual.add_child(MeshFactory.make_sphere(0.18, core, Vector3(0.68, 0, 0)))
 		"sky_turret":
 			hp = 68.0
 			speed = 0.0
 			contact_damage = 14.0
 			core_reward = 15
 			box.size = Vector3(1.2, 1.2, 1.0)
-			var metal := MeshFactory.get_solid_mat(Color(0.42, 0.46, 0.52), 0.75, 0.35)
-			var glow := MeshFactory.get_solid_mat(Color(1.0, 0.2, 0.2), 0.1, 0.2, Color(1.0, 0.2, 0.2), 2.5)
-			_visual.add_child(MeshFactory.make_box(Vector3(1.1, 0.9, 0.9), metal))
-			_visual.add_child(MeshFactory.make_box(Vector3(0.8, 0.22, 0.22), metal, Vector3(-0.6, 0.22, 0)))
-			_visual.add_child(MeshFactory.make_sphere(0.20, glow, Vector3(0, 0.55, 0)))
+			var metal := MeshFactory.get_textured_mat("sky_metal")
+			var glow := MeshFactory.get_solid_mat(Color(1.0, 0.2, 0.2), 0.1, 0.2, Color(1.0, 0.2, 0.2), 2.8)
+			_visual.add_child(MeshFactory.make_cylinder(0.45, 0.62, 0.85, metal))
+			_visual.add_child(MeshFactory.make_cylinder(0.10, 0.12, 0.95, metal, Vector3(-0.58, 0.22, 0), Vector3(0, 0, 90)))
+			_visual.add_child(MeshFactory.make_sphere(0.22, glow, Vector3(0, 0.55, 0)))
 		"sentinel_mech":
 			hp = 135.0
 			speed = 3.4
 			contact_damage = 26.0
 			core_reward = 24
 			box.size = Vector3(1.3, 2.0, 1.1)
-			var obs := MeshFactory.get_solid_mat(Color(0.18, 0.20, 0.30), 0.8, 0.28)
-			var neon := MeshFactory.get_solid_mat(Color(0.95, 0.25, 0.75), 0.1, 0.2, Color(0.95, 0.25, 0.75), 3.0)
-			_visual.add_child(MeshFactory.make_box(Vector3(1.1, 1.5, 0.85), obs, Vector3(0, 0.2, 0)))
-			_visual.add_child(MeshFactory.make_box(Vector3(0.6, 0.22, 0.65), neon, Vector3(-0.25, 0.65, 0)))
-			_visual.add_child(MeshFactory.make_box(Vector3(0.32, 0.65, 0.32), obs, Vector3(-0.32, -0.7, 0.25)))
-			_visual.add_child(MeshFactory.make_box(Vector3(0.32, 0.65, 0.32), obs, Vector3(0.32, -0.7, -0.25)))
+			var obs := MeshFactory.get_textured_mat("obsidian_tech")
+			var neon := MeshFactory.get_solid_mat(Color(0.95, 0.25, 0.75), 0.1, 0.2, Color(0.95, 0.25, 0.75), 3.4)
+			_visual.add_child(MeshFactory.make_capsule(0.42, 0.95, obs, Vector3(0, 0.25, 0)))
+			_visual.add_child(MeshFactory.make_box(Vector3(0.45, 0.42, 1.15), obs, Vector3(0, 0.65, 0)))
+			_visual.add_child(MeshFactory.make_box(Vector3(0.28, 0.18, 0.45), neon, Vector3(-0.34, 0.68, 0)))
+			_visual.add_child(MeshFactory.make_capsule(0.16, 0.62, obs, Vector3(-0.12, -0.65, 0.26)))
+			_visual.add_child(MeshFactory.make_capsule(0.16, 0.62, obs, Vector3(0.12, -0.65, -0.26)))
 
 	max_hp = hp
 	col.shape = box
