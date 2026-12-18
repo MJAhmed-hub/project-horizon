@@ -21,6 +21,8 @@ var safe_return_pos: Vector3 = Vector3(0, 3, 0)
 
 var _coyote_timer: float = 0.0
 var _jump_buffer: float = 0.0
+var _attack_buffer: float = 0.0
+var _was_on_floor: bool = false
 var _jumps_left: int = 2
 var _dash_timer: float = 0.0
 var _dash_cd: float = 0.0
@@ -36,6 +38,8 @@ var _sonar_cd: float = 0.0
 var _water_depth_count: int = 0
 var _shake_strength: float = 0.0
 var _anim_t: float = 0.0
+var _cam_world_pos: Vector3 = Vector3(0, 2, 14)
+var _cam_look_x: float = 2.4
 
 var _shadow_anchor_node: Node3D = null
 var _shadow_anchor_pos: Vector3 = Vector3.ZERO
@@ -111,9 +115,11 @@ func _ready() -> void:
 
 	_camera = Camera3D.new()
 	_camera.fov = 46.0
-	_camera.far = 160.0
+	_camera.far = 180.0
 	_camera.current = true
-	_camera.position = Vector3(2.2, 2.0, 14.0)
+	_camera.top_level = true
+	_cam_world_pos = global_position + Vector3(2.4, 1.8, 13.8)
+	_camera.position = _cam_world_pos
 	add_child(_camera)
 
 	set_mode("foot")
@@ -250,6 +256,7 @@ func try_parry_incoming(attacker_pos: Vector3, unblockable: bool, attacker_node:
 	_parry_shield_mesh.visible = false
 	_invuln_timer = maxf(_invuln_timer, 0.55)
 	_shake_strength = 0.35
+	_vibrate(45)
 	AudioManager.play_sfx("parry_clang")
 	GameState.trigger_hitstop(0.08)
 	MeshFactory.spawn_shock_ring(get_parent(), global_position, Color(1.0, 0.88, 0.25), 3.6, 0.25)
@@ -277,6 +284,7 @@ func take_damage(amount: float, unblockable: bool = false, attacker_pos: Vector3
 	hp -= amount
 	_invuln_timer = 0.65
 	_shake_strength = 0.45
+	_vibrate(55)
 	AudioManager.play_sfx("hurt")
 	GameState.combat_callout.emit("-%d" % int(roundf(amount)), global_position + Vector3(0, 1.2, 0), Color(1.0, 0.3, 0.3))
 
@@ -352,9 +360,17 @@ func _physics_process(delta: float) -> void:
 		_trigger_athra_surge()
 
 	if Input.is_action_just_pressed("parry") and _parry_cd <= 0.0:
-		_parry_window = 0.42 if GameState.has_amulet("chrono_mirror") else 0.30
-		_parry_cd = 0.48
+		# Instant Parry-Cancel from attack recovery!
+		_attack_timer = 0.0
+		_melee_area.monitoring = false
+		_parry_window = 0.44 if GameState.has_amulet("chrono_mirror") else 0.32
+		_parry_cd = 0.45
 		AudioManager.play_sfx("switch", 0.15)
+
+	if Input.is_action_just_pressed("attack"):
+		_attack_buffer = 0.18
+	elif _attack_buffer > 0.0:
+		_attack_buffer -= delta
 
 	if Input.is_action_just_pressed("shadow") and mode == "foot":
 		_toggle_shadow_anchor()
@@ -374,6 +390,10 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	position.z = 0.0
+
+	if not _was_on_floor and is_on_floor() and mode == "foot" and not _is_plunging:
+		MeshFactory.spawn_shock_ring(get_parent(), global_position - Vector3(0, 0.72, 0), Color(0.75, 0.85, 0.75), 1.4, 0.18)
+	_was_on_floor = is_on_floor()
 
 	if _is_plunging and is_on_floor():
 		_is_plunging = false
@@ -468,10 +488,14 @@ func _process_foot(delta: float, mv: Vector2) -> void:
 		_jump_buffer -= delta
 
 	if Input.is_action_just_pressed("dash") and _dash_cd <= 0.0:
+		# Instant Dodge-Cancel from attack!
+		_attack_timer = 0.0
+		_melee_area.monitoring = false
 		_dash_timer = 0.22
 		_dash_cd = GameState.get_dash_cooldown()
-		velocity.x = facing * 21.0
+		velocity.x = facing * 21.5
 		velocity.y = 0.0
+		_vibrate(14)
 		_spawn_afterimage()
 		AudioManager.play_sfx("dash")
 
@@ -505,7 +529,8 @@ func _process_foot(delta: float, mv: Vector2) -> void:
 			_jump_buffer = 0.0
 			AudioManager.play_sfx("double_jump")
 
-	if Input.is_action_just_pressed("attack") and _attack_timer <= 0.0:
+	if _attack_buffer > 0.0 and _attack_timer <= 0.0:
+		_attack_buffer = 0.0
 		if not is_on_floor() and mv.y > 0.55:
 			_trigger_plunge()
 		elif mv.y < -0.55:
@@ -514,11 +539,11 @@ func _process_foot(delta: float, mv: Vector2) -> void:
 			_trigger_combo_slash()
 
 	if Input.is_action_just_pressed("shoot") and _shoot_cd <= 0.0:
-		_shoot_cd = 0.26
+		_shoot_cd = 0.24
 		var aim := Vector3(mv.x, -mv.y, 0)
 		if aim.length() < 0.25:
-			aim = Vector3(facing, 0, 0)
-		_fire_projectile("chakram", aim.normalized() * 21.0, 20.0 * GameState.get_ranged_multiplier())
+			aim = _find_auto_aim_dir()
+		_fire_projectile("chakram", aim.normalized() * 22.0, 20.0 * GameState.get_ranged_multiplier())
 		AudioManager.play_sfx("shoot")
 
 
@@ -855,10 +880,45 @@ func _update_visuals(delta: float, mv: Vector2) -> void:
 			cape_tip.rotation.z = -0.15 - speed_billow * 0.6 + cos(_anim_t * 8.0) * 0.18
 
 
+func _find_auto_aim_dir() -> Vector3:
+	var best_dir := Vector3(facing, 0, 0)
+	var best_dist := 18.0
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(node):
+			continue
+		var diff: Vector3 = node.global_position - global_position
+		diff.z = 0.0
+		if diff.x * facing <= 0.0:
+			continue
+		var d := diff.length()
+		if d < best_dist and absf(diff.y) < d * 0.65:
+			best_dist = d
+			best_dir = diff.normalized()
+	return best_dir
+
+
+func _vibrate(ms: int) -> void:
+	if bool(GameState.settings.get("haptics_enabled", true)):
+		Input.vibrate_handheld(ms)
+
+
 func _update_camera(delta: float) -> void:
-	var target := _cam_target
-	target.x = facing * absf(_cam_target.x)
-	_camera.position = _camera.position.lerp(target, delta * 4.5)
+	_cam_look_x = lerpf(_cam_look_x, facing * absf(_cam_target.x), delta * 3.2)
+	var speed_zoom := clampf(velocity.length() * 0.14, 0.0, 3.2)
+	var goal_x := global_position.x + _cam_look_x
+	var goal_z := _cam_target.z + speed_zoom
+
+	# Platformer vertical deadzone: ignores small hops, tracks real falls/climbs smoothly
+	var goal_y := _cam_world_pos.y
+	var target_y := global_position.y + _cam_target.y
+	if is_on_floor() or mode != "foot" or absf(target_y - _cam_world_pos.y) > 1.4:
+		goal_y = target_y
+
+	_cam_world_pos.x = lerpf(_cam_world_pos.x, goal_x, delta * 6.8)
+	_cam_world_pos.y = lerpf(_cam_world_pos.y, goal_y, delta * (5.2 if is_on_floor() else 3.2))
+	_cam_world_pos.z = lerpf(_cam_world_pos.z, goal_z, delta * 4.0)
+	_camera.global_position = _cam_world_pos
+
 	if _shake_strength > 0.01 and bool(GameState.settings.get("screen_shake", true)):
 		_camera.h_offset = randf_range(-_shake_strength, _shake_strength)
 		_camera.v_offset = randf_range(-_shake_strength, _shake_strength)

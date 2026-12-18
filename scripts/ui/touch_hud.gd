@@ -89,6 +89,7 @@ var _amulets_box: VBoxContainer
 var _upgrade_box: VBoxContainer
 var _settings_box: VBoxContainer
 var _pause_main_box: VBoxContainer
+var _fullmap_panel: PanelContainer
 
 var _result_panel: PanelContainer
 var _result_title: Label
@@ -252,14 +253,20 @@ func _build_ui() -> void:
 	right_top.add_theme_constant_override("separation", 8)
 	top_hbox.add_child(right_top)
 
+	var minimap_btn := Button.new()
+	minimap_btn.custom_minimum_size = Vector2(160, 66)
+	minimap_btn.tooltip_text = "Tap for Full Region Map"
+	minimap_btn.pressed.connect(_toggle_fullmap)
+	right_top.add_child(minimap_btn)
+
 	var minimap := RegionMinimap.new()
-	minimap.custom_minimum_size = Vector2(156, 62)
+	minimap.set_anchors_preset(Control.PRESET_FULL_RECT)
 	minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right_top.add_child(minimap)
+	minimap_btn.add_child(minimap)
 
 	var pause_btn := Button.new()
 	pause_btn.text = "II  MENU"
-	pause_btn.custom_minimum_size = Vector2(92, 54)
+	pause_btn.custom_minimum_size = Vector2(96, 66)
 	pause_btn.pressed.connect(_toggle_pause)
 	right_top.add_child(pause_btn)
 
@@ -293,24 +300,24 @@ func _build_ui() -> void:
 	_dpad_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dpad_area.add_child(_dpad_knob)
 
-	# Bottom-Right Ergonomic Lost Crown Thumb Fan
+	# Bottom-Right Ergonomic Lost Crown Thumb Fan (clean spacing + utility pills along upper-left edge)
 	var btn_cluster := Control.new()
 	btn_cluster.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	btn_cluster.offset_left = -430
-	btn_cluster.offset_top = -310
-	btn_cluster.offset_right = -14
-	btn_cluster.offset_bottom = -14
+	btn_cluster.offset_left = -450
+	btn_cluster.offset_top = -330
+	btn_cluster.offset_right = -16
+	btn_cluster.offset_bottom = -16
 	btn_cluster.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_touch_root.add_child(btn_cluster)
 
-	_create_touch_btn(btn_cluster, "jump", "JUMP", Vector2(304, 188), 94.0, Color(0.35, 0.95, 0.55))
-	_create_touch_btn(btn_cluster, "attack", "BLADE", Vector2(204, 128), 102.0, Color(0.35, 0.92, 1.0))
-	_create_touch_btn(btn_cluster, "parry", "PARRY", Vector2(114, 194), 86.0, Color(1.0, 0.84, 0.25))
-	_create_touch_btn(btn_cluster, "dash", "DODGE", Vector2(106, 98), 86.0, Color(0.88, 0.45, 1.0))
-	_create_touch_btn(btn_cluster, "shoot", "CHAKRAM", Vector2(218, 22), 86.0, Color(1.0, 0.58, 0.22))
-	_create_touch_btn(btn_cluster, "shadow", "SHADOW", Vector2(16, 174), 76.0, Color(0.45, 0.82, 1.0))
-	_create_touch_btn(btn_cluster, "heal", "ELIXIR", Vector2(16, 86), 74.0, Color(0.3, 1.0, 0.55))
-	_create_touch_btn(btn_cluster, "surge", "SURGE!", Vector2(118, 8), 78.0, Color(0.25, 0.98, 1.0))
+	_create_touch_btn(btn_cluster, "jump", "JUMP", Vector2(320, 198), 98.0, Color(0.35, 0.95, 0.55))
+	_create_touch_btn(btn_cluster, "attack", "BLADE", Vector2(204, 152), 108.0, Color(0.35, 0.92, 1.0))
+	_create_touch_btn(btn_cluster, "parry", "PARRY", Vector2(102, 206), 88.0, Color(1.0, 0.84, 0.25))
+	_create_touch_btn(btn_cluster, "dash", "DODGE", Vector2(114, 96), 88.0, Color(0.88, 0.45, 1.0))
+	_create_touch_btn(btn_cluster, "shoot", "CHAKRAM", Vector2(236, 36), 88.0, Color(1.0, 0.58, 0.22))
+	_create_touch_btn(btn_cluster, "shadow", "SHADOW", Vector2(14, 212), 72.0, Color(0.45, 0.82, 1.0))
+	_create_touch_btn(btn_cluster, "heal", "ELIXIR", Vector2(14, 112), 72.0, Color(0.3, 1.0, 0.55))
+	_create_touch_btn(btn_cluster, "surge", "SURGE!", Vector2(132, 0), 80.0, Color(0.25, 0.98, 1.0))
 
 	# DIALOGUE OVERLAY
 	_dialogue_panel = _make_card(Color(0.04, 0.07, 0.13, 0.92))
@@ -346,6 +353,7 @@ func _build_ui() -> void:
 	d_btns.add_child(next_btn)
 
 	_build_pause_panel(root)
+	_build_fullmap_panel(root)
 	_build_result_panel(root)
 
 
@@ -392,18 +400,26 @@ func _input(event: InputEvent) -> void:
 
 	if event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
+		var vp_size := get_viewport().get_visible_rect().size
+		var is_floating := bool(GameState.settings.get("floating_joystick", true))
 		if st.pressed:
 			var dpad_rect := _dpad_area.get_global_rect()
-			if dpad_rect.grow(30.0).has_point(st.position) and _dpad_touch_idx == -1:
+			var in_left_zone := is_floating and st.position.x < vp_size.x * 0.44 and st.position.y > 100.0
+			if (in_left_zone or dpad_rect.grow(34.0).has_point(st.position)) and _dpad_touch_idx == -1:
 				_dpad_touch_idx = st.index
-				_dpad_center = dpad_rect.get_center()
+				if is_floating:
+					_dpad_area.global_position = st.position - Vector2(110, 110) * _dpad_area.scale
+					_dpad_center = st.position
+				else:
+					_dpad_center = dpad_rect.get_center()
+				_dpad_area.modulate.a = 1.0
 				_update_dpad(st.position)
 				return
 			for action in _action_btns.keys():
 				var b_ctrl: Control = _action_btns[action]["root"]
 				if not b_ctrl.visible:
 					continue
-				if b_ctrl.get_global_rect().grow(10.0).has_point(st.position):
+				if b_ctrl.get_global_rect().grow(12.0).has_point(st.position):
 					_action_touch_indices[st.index] = action
 					Input.action_press(action)
 					(_action_btns[action]["tex"] as Control).scale = Vector2(0.9, 0.9)
@@ -412,6 +428,9 @@ func _input(event: InputEvent) -> void:
 			if st.index == _dpad_touch_idx:
 				_dpad_touch_idx = -1
 				_dpad_knob.position = Vector2(82, 82)
+				_dpad_area.modulate.a = 0.68
+				if is_floating:
+					_dpad_area.position = Vector2(24, vp_size.y - 244)
 				if player:
 					player.virtual_move = Vector2.ZERO
 			elif _action_touch_indices.has(st.index):
@@ -639,11 +658,67 @@ func _show_pause_sub(sub: String) -> void:
 
 
 func _toggle_pause() -> void:
+	if _fullmap_panel and _fullmap_panel.visible:
+		_fullmap_panel.visible = false
+		get_tree().paused = false
+		AudioManager.play_sfx("ui_click")
+		return
 	var paused := not get_tree().paused
 	get_tree().paused = paused
 	_pause_panel.visible = paused
 	if paused:
 		_show_pause_sub("main")
+	AudioManager.play_sfx("ui_click")
+
+
+func _build_fullmap_panel(root: Control) -> void:
+	_fullmap_panel = _make_card(Color(0.03, 0.05, 0.10, 0.95))
+	_fullmap_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_fullmap_panel.custom_minimum_size = Vector2(820, 420)
+	_fullmap_panel.offset_left = -410
+	_fullmap_panel.offset_right = 410
+	_fullmap_panel.offset_top = -210
+	_fullmap_panel.offset_bottom = 210
+	_fullmap_panel.visible = false
+	root.add_child(_fullmap_panel)
+
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	_fullmap_panel.add_child(v)
+
+	var info := GameState.get_stage_info(GameState.current_stage_index)
+	var hdr := Label.new()
+	hdr.text = "REGION MAP — %s: %s" % [info["code"], info["title"]]
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hdr.add_theme_font_size_override("font_size", 18)
+	hdr.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	v.add_child(hdr)
+
+	var big_map := RegionMinimap.new()
+	big_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	big_map.custom_minimum_size = Vector2(760, 260)
+	v.add_child(big_map)
+
+	var legend := Label.new()
+	legend.text = "CYAN DOT: You   |   GREEN: Shrine   |   GOLD: Relic   |   RED: Locked Gate   |   MAGENTA: Boss   |   TEAL: Exit Portal"
+	legend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	legend.add_theme_font_size_override("font_size", 12)
+	v.add_child(legend)
+
+	var close_btn := Button.new()
+	close_btn.text = "Close Map"
+	close_btn.custom_minimum_size = Vector2(180, 40)
+	close_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	close_btn.pressed.connect(_toggle_fullmap)
+	v.add_child(close_btn)
+
+
+func _toggle_fullmap() -> void:
+	if _result_panel.visible or _pause_panel.visible:
+		return
+	var show := not _fullmap_panel.visible
+	_fullmap_panel.visible = show
+	get_tree().paused = show
 	AudioManager.play_sfx("ui_click")
 
 

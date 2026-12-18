@@ -53,6 +53,30 @@ static func load_model(model_name: String) -> Node3D:
 	return Node3D.new()
 
 
+static func get_terrain_pbr_mat(side_tex: String, top_tex: String, top_tint: Color = Color.WHITE, side_tint: Color = Color.WHITE, metallic: float = 0.10) -> ShaderMaterial:
+	var key := "tpbr_%s_%s_%s_%s_%.2f" % [side_tex, top_tex, top_tint.to_html(), side_tint.to_html(), metallic]
+	if _materials.has(key):
+		return _materials[key]
+	var mat := ShaderMaterial.new()
+	mat.shader = get_shader("terrain_pbr")
+	mat.set_shader_parameter("side_albedo", get_tex(side_tex))
+	mat.set_shader_parameter("side_normal", get_tex("%s_n" % side_tex))
+	mat.set_shader_parameter("top_albedo", get_tex(top_tex))
+	mat.set_shader_parameter("top_normal", get_tex("%s_n" % top_tex))
+	mat.set_shader_parameter("top_tint", top_tint)
+	mat.set_shader_parameter("side_tint", side_tint)
+	mat.set_shader_parameter("metallic_amt", metallic)
+	_materials[key] = mat
+	return mat
+
+
+static func make_organic_cliff(size: Vector3, mat: Material, seed_val: int = 1) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = TerrainMesher.build_cliff_mesh(size, seed_val)
+	mi.material_override = mat
+	return mi
+
+
 static func get_textured_mat(tex_name: String, tint: Color = Color.WHITE, uv_scale: Vector3 = Vector3(1, 1, 1), roughness: float = 0.78, metallic: float = 0.12) -> StandardMaterial3D:
 	var key := "tex_%s_%s_%s_%.2f_%.2f" % [tex_name, tint.to_html(), str(uv_scale), roughness, metallic]
 	if _materials.has(key):

@@ -178,6 +178,9 @@ var settings: Dictionary = {
 	"touch_hud_scale": 1.0,
 	"touch_hud_opacity": 0.85,
 	"screen_shake": true,
+	"haptics_enabled": true,
+	"floating_joystick": true,
+	"graphics_preset": 1,
 }
 
 # Live HUD & Map telemetry

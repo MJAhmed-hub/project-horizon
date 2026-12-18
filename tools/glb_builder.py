@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
-"""Minimal, spec-compliant binary glTF 2.0 (.glb) writer supporting multi-material sculpted meshes, smooth normals, skinning, and keyframe animations."""
+"""Spec-compliant binary glTF 2.0 (.glb) writer with embedded PNG textures, smooth normals, skinning, and skeletal keyframe animations."""
 
 import json
 import math
 import struct
-
-
-def v_add(a, b):
-    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
 
 
 def v_sub(a, b):
@@ -30,11 +26,9 @@ def v_norm(a):
 
 
 def euler_deg_to_quat(rx: float, ry: float, rz: float):
-    """XYZ Euler degrees -> glTF quaternion (x, y, z, w)."""
     cx, sx = math.cos(math.radians(rx) * 0.5), math.sin(math.radians(rx) * 0.5)
     cy, sy = math.cos(math.radians(ry) * 0.5), math.sin(math.radians(ry) * 0.5)
     cz, sz = math.cos(math.radians(rz) * 0.5), math.sin(math.radians(rz) * 0.5)
-    # Z * Y * X
     w = cx * cy * cz + sx * sy * sz
     x = sx * cy * cz - cx * sy * sz
     y = cx * sy * cz + sx * cy * sz
@@ -80,8 +74,7 @@ class MeshPart:
         self.normals = [v_norm(tuple(v)) for v in acc]
 
 
-def append_loft(part: MeshPart, rings, joint_ids=None, close_caps=True, smooth=True):
-    """Lofts a sequence of rings [(center_xyz, rx, rz, v_coord, noise_fn?)] into a sculpted 3D mesh."""
+def append_loft(part: MeshPart, rings, joint_ids=None, close_caps=True, smooth=True, uv_scale=(1.0, 1.0)):
     segs = len(rings[0]["pts"])
     start_v = len(part.positions)
     ring_starts = []
@@ -89,9 +82,9 @@ def append_loft(part: MeshPart, rings, joint_ids=None, close_caps=True, smooth=T
         ring_starts.append(len(part.positions))
         j = joint_ids[r_idx] if joint_ids else (0, 0, 0, 0)
         w = (1.0, 0.0, 0.0, 0.0)
-        v_coord = ring.get("v", float(r_idx) / max(1, len(rings) - 1))
+        v_coord = ring.get("v", float(r_idx) / max(1, len(rings) - 1)) * uv_scale[1]
         for s_idx, pt in enumerate(ring["pts"]):
-            u = float(s_idx) / float(segs)
+            u = (float(s_idx) / float(segs)) * uv_scale[0]
             part.add_vertex(pt, (0.0, 1.0, 0.0), (u, v_coord), j, w)
 
     for r_idx in range(len(rings) - 1):
@@ -102,7 +95,6 @@ def append_loft(part: MeshPart, rings, joint_ids=None, close_caps=True, smooth=T
             part.add_quad(r0 + s, r0 + sn, r1 + sn, r1 + s)
 
     if close_caps and len(rings) >= 2:
-        # Bottom cap
         bot_pts = rings[0]["pts"]
         bc = tuple(sum(p[k] for p in bot_pts) / segs for k in range(3))
         jb = joint_ids[0] if joint_ids else (0, 0, 0, 0)
@@ -112,7 +104,6 @@ def append_loft(part: MeshPart, rings, joint_ids=None, close_caps=True, smooth=T
             sn = (s + 1) % segs
             part.add_tri(b_idx, r0 + sn, r0 + s)
 
-        # Top cap
         top_pts = rings[-1]["pts"]
         tc = tuple(sum(p[k] for p in top_pts) / segs for k in range(3))
         jt = joint_ids[-1] if joint_ids else (0, 0, 0, 0)
@@ -149,20 +140,29 @@ def make_ellipse_ring(cx, cy, cz, rx, rz, segs=12, tilt_z_deg=0.0, noise_amp=0.0
 class GLBDocument:
     def __init__(self):
         self.materials = []
+        self.images_bytes = []
         self.meshes = []
         self.nodes = []
         self.skins = []
         self.animations = []
         self.root_nodes = []
 
-    def add_material(self, name: str, base_color=(0.8, 0.8, 0.8, 1.0), metallic=0.1, roughness=0.7, emissive=(0.0, 0.0, 0.0), double_sided=False):
+    def add_png_texture(self, png_path: str) -> int:
+        with open(png_path, "rb") as f:
+            self.images_bytes.append(f.read())
+        return len(self.images_bytes) - 1
+
+    def add_material(self, name: str, base_color=(0.8, 0.8, 0.8, 1.0), metallic=0.1, roughness=0.7, emissive=(0.0, 0.0, 0.0), double_sided=False, tex_idx: int = -1):
+        pbr = {
+            "baseColorFactor": list(base_color),
+            "metallicFactor": float(metallic),
+            "roughnessFactor": float(roughness),
+        }
+        if tex_idx >= 0:
+            pbr["baseColorTexture"] = {"index": tex_idx}
         mat = {
             "name": name,
-            "pbrMetallicRoughness": {
-                "baseColorFactor": list(base_color),
-                "metallicFactor": float(metallic),
-                "roughnessFactor": float(roughness),
-            },
+            "pbrMetallicRoughness": pbr,
             "doubleSided": double_sided,
         }
         if any(c > 0.001 for c in emissive):
@@ -201,6 +201,13 @@ class GLBDocument:
                 acc["max"] = list(max_v)
             accessors.append(acc)
             return len(accessors) - 1
+
+        gltf_images = []
+        gltf_textures = []
+        for idx, img_b in enumerate(self.images_bytes):
+            bv = add_view(img_b)
+            gltf_images.append({"bufferView": bv, "mimeType": "image/png"})
+            gltf_textures.append({"sampler": 0, "source": idx})
 
         gltf_meshes = []
         for mesh_def in self.meshes:
@@ -281,6 +288,10 @@ class GLBDocument:
             "bufferViews": buffer_views,
             "buffers": [{"byteLength": len(bin_buf)}],
         }
+        if gltf_images:
+            gltf["samplers"] = [{"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}]
+            gltf["images"] = gltf_images
+            gltf["textures"] = gltf_textures
         if gltf_skins:
             gltf["skins"] = gltf_skins
         if gltf_anims:

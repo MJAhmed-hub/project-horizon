@@ -41,16 +41,9 @@ func setup(p_type: String, center: Vector3) -> void:
 			boss_title = "STONE COLOSSUS — Sun Temple Guardian"
 			max_hp = 540.0
 			box.size = Vector3(2.8, 3.8, 2.0)
-			var stone := MeshFactory.get_textured_mat("jungle_stone", Color(0.88, 0.88, 0.82))
-			var gold := MeshFactory.get_textured_mat("temple_gold")
-			var core := MeshFactory.get_solid_mat(Color(1.0, 0.45, 0.1), 0.2, 0.2, Color(1.0, 0.4, 0.1), 3.4)
-			_visual.add_child(MeshFactory.make_cylinder(1.25, 0.95, 2.6, stone, Vector3(0, 0.3, 0)))
-			_visual.add_child(MeshFactory.make_box(Vector3(3.4, 0.85, 1.4), gold, Vector3(0, 1.2, 0)))
-			_visual.add_child(MeshFactory.make_sphere(0.65, gold, Vector3(0, 2.25, 0)))
-			_visual.add_child(MeshFactory.make_box(Vector3(0.75, 0.16, 0.65), core, Vector3(-0.45, 2.28, 0)))
-			_visual.add_child(MeshFactory.make_sphere(0.55, core, Vector3(-0.92, 0.55, 0)))
-			_visual.add_child(MeshFactory.make_capsule(0.45, 1.85, stone, Vector3(-1.85, 0.2, 0.4)))
-			_visual.add_child(MeshFactory.make_capsule(0.45, 1.85, stone, Vector3(1.85, 0.2, -0.4)))
+			var sc := MeshFactory.load_model("stone_colossus")
+			sc.scale = Vector3(1.12, 1.12, 1.12)
+			_visual.add_child(sc)
 		"leviathan_kraken":
 			boss_title = "LEVIATHAN KRAKEN — Abyssal Sovereign"
 			max_hp = 640.0

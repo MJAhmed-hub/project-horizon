@@ -163,6 +163,7 @@ static func populate_settings(container: VBoxContainer, on_back: Callable) -> vo
 	header.add_theme_font_size_override("font_size", 16)
 	container.add_child(header)
 
+	_add_cycle_btn(container, "Graphics Preset", "graphics_preset", ["Performance (Battery)", "Balanced (60 FPS)", "Console Ultra"])
 	_add_slider(container, "Master Volume", "master_volume", 0.0, 1.0, 0.05)
 	_add_slider(container, "Music Volume", "music_volume", 0.0, 1.0, 0.05)
 	_add_slider(container, "SFX Volume", "sfx_volume", 0.0, 1.0, 0.05)
@@ -171,6 +172,8 @@ static func populate_settings(container: VBoxContainer, on_back: Callable) -> vo
 	_add_slider(container, "Touch HUD Opacity", "touch_hud_opacity", 0.35, 1.0, 0.05)
 
 	_add_cycle_btn(container, "Touch Controls", "touch_controls_mode", ["Auto (Mobile/Touch)", "Always On", "Hidden"])
+	_add_toggle_btn(container, "Floating Analog Stick", "floating_joystick")
+	_add_toggle_btn(container, "Haptic Vibration", "haptics_enabled")
 	_add_cycle_btn(container, "Shadows", "shadows_quality", ["Off (Fastest)", "Medium", "High"])
 	_add_toggle_btn(container, "Bloom / Glow", "glow_enabled")
 	_add_toggle_btn(container, "Camera Screen Shake", "screen_shake")
@@ -224,6 +227,23 @@ static func _add_cycle_btn(parent: Control, title: String, key: String, labels: 
 	b.pressed.connect(func():
 		var nxt := (int(GameState.settings.get(key, 0)) + 1) % labels.size()
 		GameState.settings[key] = nxt
+		if key == "graphics_preset":
+			if nxt == 0:
+				GameState.settings["resolution_scale"] = 0.75
+				GameState.settings["shadows_quality"] = 0
+				GameState.settings["particles_quality"] = 0
+				GameState.settings["glow_enabled"] = false
+			elif nxt == 1:
+				GameState.settings["resolution_scale"] = 0.90
+				GameState.settings["shadows_quality"] = 1
+				GameState.settings["particles_quality"] = 1
+				GameState.settings["glow_enabled"] = true
+			else:
+				GameState.settings["resolution_scale"] = 1.0
+				GameState.settings["shadows_quality"] = 2
+				GameState.settings["particles_quality"] = 1
+				GameState.settings["glow_enabled"] = true
+			populate_settings(parent as VBoxContainer, func(): pass)
 		b.text = "%s: %s" % [title, labels[nxt]]
 		GameState.save_settings()
 	)
