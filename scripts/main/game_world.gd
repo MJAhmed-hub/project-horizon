@@ -96,7 +96,7 @@ func _process(_delta: float) -> void:
 		_backdrop_rig.position.x = cam_x - scroll
 		_backdrop_rig.position.y = lerpf(_backdrop_rig.position.y, _player.global_position.y * 0.12, 0.08)
 	if _grade_mat and _player:
-		var target_uw := 0.85 if _player.mode in ["diving", "submarine"] else 0.0
+		var target_uw: float = 0.85 if _player.mode in ["diving", "submarine"] else 0.0
 		var cur_uw: float = float(_grade_mat.get_shader_parameter("underwater_strength"))
 		_grade_mat.set_shader_parameter("underwater_strength", lerpf(cur_uw, target_uw, 0.08))
 

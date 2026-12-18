@@ -15,16 +15,11 @@ var _t: float = 0.0
 func _ready() -> void:
 	GameState.is_gameplay_active = false
 	AudioManager.play_music("theme_menu")
-	_build_3d_backdrop()
 	_build_menu_ui()
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	if _showcase:
-		_showcase.rotation.y += delta * 0.25
-	if _core_orb:
-		_core_orb.position.y = 1.8 + sin(_t * 2.0) * 0.28
 	if _keyart_rect:
 		var s := 1.03 + sin(_t * 0.25) * 0.025
 		_keyart_rect.scale = Vector2(s, s)
@@ -114,16 +109,19 @@ func _build_menu_ui() -> void:
 	_keyart_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_keyart_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_keyart_rect.pivot_offset = Vector2(640, 360)
+	_keyart_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_keyart_rect)
 
 	var scrim := ColorRect.new()
 	scrim.color = Color(0.02, 0.04, 0.08, 0.42)
 	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(scrim)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.theme = SettingsUI.create_gold_theme()
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_theme_constant_override("margin_left", 34)
 	margin.add_theme_constant_override("margin_right", 34)
 	margin.add_theme_constant_override("margin_top", 26)
@@ -132,6 +130,7 @@ func _build_menu_ui() -> void:
 
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	card.custom_minimum_size = Vector2(540, 0)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.03, 0.05, 0.09, 0.84)

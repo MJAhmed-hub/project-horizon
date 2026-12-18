@@ -129,8 +129,8 @@ func add_parallax_backdrop(length_x: float) -> void:
 
 		# Dark Foreground Silhouette Framing (Z = +4.4)
 		if i % 3 == 0:
-			var fg_tex := "foliage_monstera" if chapter in [1, 3] else ("prop_coral_fan" if chapter == 2 else "prop_ruin_statue")
-			var fg_y := 5.4 if chapter in [1, 3] else -3.6
+			var fg_tex: String = "foliage_monstera" if chapter in [1, 3] else ("prop_coral_fan" if chapter == 2 else "prop_ruin_statue")
+			var fg_y: float = 5.4 if chapter in [1, 3] else -3.6
 			bg_group.add_child(MeshFactory.make_foliage_quad(fg_tex, Vector2(4.6, 4.6), Vector3(x + 3.2, fg_y, 4.4), Vector3(0, 0, 10), Color(0.03, 0.05, 0.06), 0.20))
 
 		if i % 3 == 0:

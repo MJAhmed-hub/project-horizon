@@ -163,7 +163,7 @@ func _physics_process(delta: float) -> void:
 	if _player_ref == null or not is_instance_valid(_player_ref):
 		_player_ref = get_tree().get_first_node_in_group("player") as PlayerController
 
-	var is_ground := enemy_type in ["temple_guard", "sentinel_mech"]
+	var is_ground: bool = enemy_type in ["temple_guard", "sentinel_mech"]
 	if is_ground:
 		velocity.y -= 28.0 * delta
 

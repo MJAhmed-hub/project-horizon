@@ -196,7 +196,7 @@ static func make_foliage_quad(tex_name: String, size: Vector2, pos: Vector3, rot
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = size
-	q.subdivide_height = 4
+	q.subdivide_depth = 4
 	mi.mesh = q
 	var mat := ShaderMaterial.new()
 	mat.shader = get_shader("foliage_sway")

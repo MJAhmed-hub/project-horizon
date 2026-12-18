@@ -37,12 +37,20 @@ jobs:
       - name: Import resources and verify project in Godot
         run: |
           godot --headless --import --path . || true
-          godot --headless --quit --path .
+          godot --headless --quit --path . 2>&1 | tee /tmp/godot_verify.log
+          if grep -qE "SCRIPT ERROR:|Failed to load script|Invalid assignment" /tmp/godot_verify.log; then
+            echo "ERROR: Godot reported script errors during verification!"
+            exit 1
+          fi
 
       - name: Export Android APK
         run: |
           mkdir -p build
-          godot --headless --verbose --export-debug "Android" build/project-horizon.apk
+          godot --headless --verbose --export-debug "Android" build/project-horizon.apk 2>&1 | tee /tmp/godot_export.log
+          if grep -qE "SCRIPT ERROR:|Failed to load script" /tmp/godot_export.log; then
+            echo "ERROR: Godot reported script errors during export!"
+            exit 1
+          fi
           ls -lh build/project-horizon.apk
 
       - name: Upload APK artifact

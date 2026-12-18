@@ -110,8 +110,8 @@ static func populate_amulets(container: VBoxContainer, on_back: Callable) -> voi
 
 	for id in GameState.AMULETS.keys():
 		var info: Dictionary = GameState.AMULETS[id]
-		var unlocked := id in GameState.unlocked_amulets
-		var equipped := id in GameState.equipped_amulets
+		var unlocked: bool = id in GameState.unlocked_amulets
+		var equipped: bool = id in GameState.equipped_amulets
 		var slots: int = int(info["slots"])
 
 		var row := HBoxContainer.new()
@@ -163,7 +163,7 @@ static func populate_settings(container: VBoxContainer, on_back: Callable) -> vo
 	header.add_theme_font_size_override("font_size", 16)
 	container.add_child(header)
 
-	_add_cycle_btn(container, "Graphics Preset", "graphics_preset", ["Performance (Battery)", "Balanced (60 FPS)", "Console Ultra"])
+	_add_cycle_btn(container, "Graphics Preset", "graphics_preset", ["Performance (Battery)", "Balanced (60 FPS)", "Console Ultra"], on_back)
 	_add_slider(container, "Master Volume", "master_volume", 0.0, 1.0, 0.05)
 	_add_slider(container, "Music Volume", "music_volume", 0.0, 1.0, 0.05)
 	_add_slider(container, "SFX Volume", "sfx_volume", 0.0, 1.0, 0.05)
@@ -220,7 +220,7 @@ static func _add_slider(parent: Control, label_txt: String, key: String, min_v: 
 	row.add_child(sl)
 
 
-static func _add_cycle_btn(parent: Control, title: String, key: String, labels: Array) -> void:
+static func _add_cycle_btn(parent: Control, title: String, key: String, labels: Array, on_back: Callable = Callable()) -> void:
 	var b := Button.new()
 	var idx := clampi(int(GameState.settings.get(key, 0)), 0, labels.size() - 1)
 	b.text = "%s: %s" % [title, labels[idx]]
@@ -243,7 +243,10 @@ static func _add_cycle_btn(parent: Control, title: String, key: String, labels: 
 				GameState.settings["shadows_quality"] = 2
 				GameState.settings["particles_quality"] = 1
 				GameState.settings["glow_enabled"] = true
-			populate_settings(parent as VBoxContainer, func(): pass)
+			GameState.save_settings()
+			if on_back.is_valid():
+				populate_settings(parent as VBoxContainer, on_back)
+			return
 		b.text = "%s: %s" % [title, labels[nxt]]
 		GameState.save_settings()
 	)

@@ -76,6 +76,8 @@ def validate_gdscripts(actions: set):
         (r"\bKinematicBody", "Godot 3 KinematicBody"),
         (r"\byield\s*\(", "Godot 3 yield()"),
         (r"\brand_range\s*\(", "Godot 3 rand_range()"),
+        (r"\bvar\s+\w+\s*:=\s*.+\s+in\s+", "Ambiguous ':=' with 'in' expression (use ': bool =')"),
+        (r"\.subdivide_height\b", "QuadMesh has subdivide_depth, not subdivide_height"),
     ]
     for dirpath, _, filenames in os.walk(ROOT):
         for fn in filenames:

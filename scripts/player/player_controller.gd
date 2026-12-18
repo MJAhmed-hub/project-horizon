@@ -131,7 +131,7 @@ func set_mode(new_mode: String) -> void:
 	for c in _rig_container.get_children():
 		c.queue_free()
 
-	var is_vehicle := mode in ["vehicle_land", "submarine", "aircraft"]
+	var is_vehicle: bool = mode in ["vehicle_land", "submarine", "aircraft"]
 	max_hp = GameState.get_vehicle_max_hp() if is_vehicle else GameState.get_max_hp()
 	hp = max_hp
 	max_oxygen = GameState.get_max_oxygen()
